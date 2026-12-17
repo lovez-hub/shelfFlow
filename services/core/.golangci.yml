@@ -1,0 +1,11 @@
+version: "2"
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - sqlclosecheck
+    - nilerr
+    - errorlint
+formatters:
+  enable:
+    - gofmt

@@ -1,0 +1,13 @@
+index,role,run,success,errors,requests_per_second,p50_ms,p95_ms
+before,manager,1,7493,0,124.8,80.303,105.478
+before,manager,2,7414,0,123.47,80.773,107.612
+before,manager,3,7558,0,125.87,80.666,102.496
+before,employee,1,17248,0,287.37,33.423,49.562
+before,employee,2,17245,0,287.34,33.361,49.46
+before,employee,3,17313,0,288.45,33.356,49.271
+after,manager,1,353801,0,5896.46,1.6,2.771
+after,manager,2,351353,0,5855.72,1.609,2.801
+after,manager,3,350474,0,5841.03,1.612,2.805
+after,employee,1,467935,0,7798.74,1.189,2.097
+after,employee,2,475153,0,7919.04,1.175,2.039
+after,employee,3,476584,0,7942.79,1.173,2.031

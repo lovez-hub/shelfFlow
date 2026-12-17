@@ -1,0 +1,1532 @@
+openapi: 3.0.3
+info:
+  title: ShelfFlow API
+  version: 1.3.0
+  description: >-
+    Внешний REST API сервиса на Go. Магазин и роль определяет сервер по сессии. Лимит тела запроса — 64 КиБ. При
+    PUT клиент выбирает UUID v4 для нового ресурса и сохраняет его до получения ответа. Для результата идентификатором
+    служит UUID проверки. Повтор с тем же содержимым возвращает 200, с другим — 409.
+servers:
+- url: "/api/v1"
+tags:
+- name: Sessions
+  description: Сессии
+- name: Forms
+  description: Формы магазина
+- name: Drafts
+  description: Ревизии в редакторе
+- name: Releases
+  description: Публикации и восстановление
+- name: Inspections
+  description: Приёмка поставок
+security:
+- bearerAuth: []
+paths:
+  "/sessions":
+    post:
+      tags:
+      - Sessions
+      operationId: createSession
+      summary: Войти по логину и паролю
+      description: Клиент получает непрозрачный токен для заголовка Authorization.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/SessionInput"
+      responses:
+        '201':
+          description: Сессия создана.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Session"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '413':
+          "$ref": "#/components/responses/PayloadTooLarge"
+        '422':
+          "$ref": "#/components/responses/InvalidInput"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/sessions/current":
+    delete:
+      tags:
+      - Sessions
+      operationId: deleteSession
+      summary: Завершить текущую сессию
+      description: Сервер отзывает токен текущей сессии.
+      responses:
+        '204':
+          description: Сессия завершена.
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/forms":
+    get:
+      tags:
+      - Forms
+      operationId: listForms
+      summary: Получить формы магазина
+      description: Сотрудник видит только опубликованные формы. Менеджер также видит формы без релизов.
+      responses:
+        '200':
+          description: Запрос выполнен.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Forms"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/forms/{form_key}/drafts":
+    parameters:
+    - "$ref": "#/components/parameters/FormKey"
+    get:
+      tags:
+      - Drafts
+      operationId: listDrafts
+      summary: Получить ревизии черновика
+      description: Только менеджер. Сортировка по created_at и draft_id по убыванию.
+      parameters:
+      - "$ref": "#/components/parameters/Cursor"
+      - "$ref": "#/components/parameters/Limit"
+      responses:
+        '200':
+          description: Запрос выполнен.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Drafts"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/forms/{form_key}/drafts/{draft_id}":
+    parameters:
+    - "$ref": "#/components/parameters/FormKey"
+    - "$ref": "#/components/parameters/DraftId"
+    put:
+      tags:
+      - Drafts
+      operationId: createDraft
+      summary: Сохранить неизменяемую ревизию
+      description: >-
+        Только менеджер. Для новой редакции клиент генерирует новый UUID v4. Сохранение не меняет опубликованную
+        форму.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/DraftInput"
+      responses:
+        '200':
+          description: Повтор совпадающего запроса. Возвращается существующий ресурс.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Draft"
+        '201':
+          description: Ресурс создан.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Draft"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          "$ref": "#/components/responses/Conflict"
+        '413':
+          "$ref": "#/components/responses/PayloadTooLarge"
+        '422':
+          "$ref": "#/components/responses/InvalidInput"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+    get:
+      tags:
+      - Drafts
+      operationId: getDraft
+      summary: Получить ревизию черновика
+      description: Только менеджер магазина.
+      responses:
+        '200':
+          description: Запрос выполнен.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Draft"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/forms/{form_key}/drafts/{draft_id}/review":
+    parameters:
+    - "$ref": "#/components/parameters/FormKey"
+    - "$ref": "#/components/parameters/DraftId"
+    get:
+      tags:
+      - Drafts
+      operationId: reviewDraft
+      summary: Проверить приёмку по сохранённому черновику
+      description: Только менеджер. Запрос не создаёт проверок или публикаций. Для устаревшей базы ответ 409.
+      responses:
+        '200':
+          description: Ожидаемые и фактические результаты для каждого примера.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/DraftReview"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          "$ref": "#/components/responses/Conflict"
+        '422':
+          "$ref": "#/components/responses/InvalidInput"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/forms/{form_key}/releases":
+    parameters:
+    - "$ref": "#/components/parameters/FormKey"
+    get:
+      tags:
+      - Releases
+      operationId: listReleases
+      summary: Получить историю релизов
+      description: Только менеджер. Сортировка по version по убыванию.
+      parameters:
+      - "$ref": "#/components/parameters/Cursor"
+      - "$ref": "#/components/parameters/Limit"
+      responses:
+        '200':
+          description: Запрос выполнен.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Releases"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/forms/{form_key}/releases/{release_id}":
+    parameters:
+    - "$ref": "#/components/parameters/FormKey"
+    - "$ref": "#/components/parameters/ReleaseId"
+    put:
+      tags:
+      - Releases
+      operationId: createRelease
+      summary: Опубликовать форму или восстановить версию
+      description: >-
+        Только менеджер. expected_version должна совпасть с текущей версией. При восстановлении сервер копирует
+        прежний снимок с новым номером. Повтор успешной команды проверяется до сверки версии.
+        При публикации сервер проверяет примеры заново. Если есть расхождения, нужен acknowledgement
+        с результатом проверки этого черновика. Без него операция возвращает 422 review_required.
+        Несовпадение review_id возвращает 409 review_changed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ReleaseInput"
+            examples:
+              publish:
+                summary: Публикация второй версии
+                value:
+                  expected_version: 1
+                  draft_id: 5b079324-6662-4efb-8431-b2210ada6619
+              restore:
+                summary: Восстановление первой версии под номером три
+                value:
+                  expected_version: 2
+                  restore_version: 1
+                  reason: Уточнить формулировку вопроса об упаковке
+      responses:
+        '200':
+          description: Повтор совпадающего запроса. Возвращается существующий ресурс.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Release"
+        '201':
+          description: Ресурс создан.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Release"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          "$ref": "#/components/responses/Conflict"
+        '413':
+          "$ref": "#/components/responses/PayloadTooLarge"
+        '422':
+          "$ref": "#/components/responses/InvalidInput"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+    get:
+      tags:
+      - Releases
+      operationId: getRelease
+      summary: Получить снимок релиза
+      description: Только менеджер магазина.
+      responses:
+        '200':
+          description: Запрос выполнен.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Release"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/offline/forms":
+    get:
+      tags:
+      - Inspections
+      operationId: getOfflineForms
+      summary: Получить рабочие версии для автономной приёмки
+      description: >-
+        Только сотрудник. Сохраняйте подтверждение вместе с формой в защищённом хранилище
+        этого сотрудника. Подтверждение не заменяет авторизацию при отправке.
+      responses:
+        '200':
+          description: Опубликованные формы текущего магазина.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/OfflineForms"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/inspections/{inspection_id}/offline":
+    parameters:
+    - "$ref": "#/components/parameters/InspectionId"
+    put:
+      tags:
+      - Inspections
+      operationId: receiveOffline
+      summary: Синхронизировать строку, принятую без сети
+      description: >-
+        Только сотрудник. Строка и результат записываются атомарно по выданной версии формы.
+        Повтор той же команды безопасен. Другой UUID той же строки даёт 409 line_exists.
+        Изменение тела при повторе даёт 409 id_conflict. Для неподходящего подтверждения
+        версии сервер возвращает 409 invalid_grant. Время в журнале соответствует приёму на сервере.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/OfflineInput"
+      responses:
+        '200':
+          description: Повтор совпадающего запроса. Возвращается существующий ресурс.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Inspection"
+        '201':
+          description: Ресурс создан.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Inspection"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          "$ref": "#/components/responses/Conflict"
+        '413':
+          "$ref": "#/components/responses/PayloadTooLarge"
+        '422':
+          "$ref": "#/components/responses/InvalidInput"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/inspections":
+    get:
+      tags:
+      - Inspections
+      operationId: listInspections
+      summary: Получить журнал проверок
+      description: >-
+        Сотрудник видит собственные проверки, менеджер — все проверки магазина. Сортировка по started_at и inspection_id
+        по убыванию. Только менеджер получает package_state, answer_count и отметку о просмотре.
+        Фильтр упаковки применяется до ограничения размера страницы и привязан к курсору.
+      parameters:
+      - name: package_state
+        in: query
+        description: Только для менеджера. Определяется по закреплённой версии проверки.
+        required: false
+        schema:
+          "$ref": "#/components/schemas/PackageState"
+      - name: form_key
+        in: query
+        required: false
+        schema:
+          "$ref": "#/components/schemas/FormKey"
+      - name: status
+        in: query
+        required: false
+        schema:
+          "$ref": "#/components/schemas/InspectionStatus"
+      - name: delivery_ref
+        in: query
+        required: false
+        schema:
+          "$ref": "#/components/schemas/DeliveryRef"
+      - "$ref": "#/components/parameters/Cursor"
+      - "$ref": "#/components/parameters/Limit"
+      responses:
+        '200':
+          description: Запрос выполнен.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Inspections"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/inspections/{inspection_id}":
+    parameters:
+    - "$ref": "#/components/parameters/InspectionId"
+    put:
+      tags:
+      - Inspections
+      operationId: startInspection
+      summary: Начать проверку строки поставки
+      description: >-
+        Только сотрудник. Сервер закрепляет текущий релиз. В пределах магазина пара delivery_ref и line_no уникальна
+        для всех категорий.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/InspectionInput"
+      responses:
+        '200':
+          description: Повтор совпадающего запроса. Возвращается существующий ресурс.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Inspection"
+        '201':
+          description: Ресурс создан.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Inspection"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          "$ref": "#/components/responses/Conflict"
+        '413':
+          "$ref": "#/components/responses/PayloadTooLarge"
+        '422':
+          "$ref": "#/components/responses/InvalidInput"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+    get:
+      tags:
+      - Inspections
+      operationId: getInspection
+      summary: Открыть проверку с закреплённой формой
+      description: Доступна сотруднику, начавшему проверку, и менеджеру его магазина.
+      responses:
+        '200':
+          description: Запрос выполнен.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Inspection"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/inspections/{inspection_id}/acknowledgement":
+    parameters:
+    - "$ref": "#/components/parameters/InspectionId"
+    put:
+      tags:
+      - Inspections
+      operationId: acknowledgeDamage
+      summary: Отметить просмотр сообщения о повреждении упаковки
+      description: >-
+        Только для менеджера магазина. Передайте пустой объект. Автор определяется сессией.
+        Если нет подтверждённого повреждения, сервер вернёт 409 no_damage.
+        Повторный запрос любого менеджера магазина вернёт первую отметку без изменений.
+        Ответы сотрудника и статус приёмки сохраняются.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              maxProperties: 0
+            example: {}
+      responses:
+        '200':
+          description: Эту строку уже просмотрели. Возвращена первая отметка.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Acknowledgement"
+        '201':
+          description: Просмотр зарегистрирован.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Acknowledgement"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          "$ref": "#/components/responses/Conflict"
+        '413':
+          "$ref": "#/components/responses/PayloadTooLarge"
+        '422':
+          "$ref": "#/components/responses/InvalidInput"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+  "/inspections/{inspection_id}/result":
+    parameters:
+    - "$ref": "#/components/parameters/InspectionId"
+    put:
+      tags:
+      - Inspections
+      operationId: submitResult
+      summary: Сохранить итог проверки
+      description: >-
+        Только сотрудник, начавший проверку. Сервер проверяет ответы по закреплённой версии. После завершения
+        допускается только повтор с теми же ответами.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/ResultInput"
+      responses:
+        '200':
+          description: Повтор совпадающего запроса. Возвращается существующий ресурс.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Result"
+        '201':
+          description: Ресурс создан.
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Result"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '403':
+          "$ref": "#/components/responses/Forbidden"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '409':
+          "$ref": "#/components/responses/Conflict"
+        '413':
+          "$ref": "#/components/responses/PayloadTooLarge"
+        '422':
+          "$ref": "#/components/responses/InvalidInput"
+        '503':
+          "$ref": "#/components/responses/Unavailable"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  parameters:
+    FormKey:
+      name: form_key
+      in: path
+      required: true
+      schema:
+        "$ref": "#/components/schemas/FormKey"
+    DraftId:
+      name: draft_id
+      in: path
+      required: true
+      schema:
+        "$ref": "#/components/schemas/ClientId"
+    ReleaseId:
+      name: release_id
+      in: path
+      required: true
+      schema:
+        "$ref": "#/components/schemas/ClientId"
+    InspectionId:
+      name: inspection_id
+      in: path
+      required: true
+      schema:
+        "$ref": "#/components/schemas/ClientId"
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Непрозрачный курсор предыдущей страницы с теми же фильтрами.
+      schema:
+        type: string
+        minLength: 1
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+  responses:
+    BadRequest:
+      description: Некорректный JSON, параметр пути или запроса.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Unauthorized:
+      description: Неверные учётные данные либо отсутствующая, истёкшая или отозванная сессия.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Forbidden:
+      description: Роль пользователя не допускает эту операцию.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    NotFound:
+      description: Объект не найден или недоступен текущему пользователю.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Conflict:
+      description: >-
+        Конфликт версии (version_conflict), повторное использование UUID (id_conflict), занятая строка поставки
+        (line_exists), неподходящее подтверждение формы (invalid_grant) либо попытка изменить результат (result_locked).
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    PayloadTooLarge:
+      description: Размер тела запроса превышает 64 КиБ.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    InvalidInput:
+      description: Данные не прошли проверку. Для конфигурации используется invalid_schema, для ответов — invalid_answers.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    Unavailable:
+      description: Необходимое хранилище или внутренний сервис временно недоступен.
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+  schemas:
+    ClientId:
+      type: string
+      format: uuid
+      pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+    FormKey:
+      type: string
+      enum:
+      - dairy
+      - produce
+    DeliveryRef:
+      type: string
+      pattern: "^[A-Z0-9-]{1,32}$"
+    PackageState:
+      type: string
+      description: >-
+        not_asked — в закреплённой форме нет флажка damaged.
+        unanswered — вопрос есть, но ответа ещё нет или он не был показан.
+        intact — сотрудник явно ответил «Нет», damaged — «Да».
+      enum: [not_asked, unanswered, intact, damaged]
+    Acknowledgement:
+      type: object
+      additionalProperties: false
+      required: [acknowledged_by, acknowledged_at]
+      properties:
+        acknowledged_by:
+          type: string
+          format: uuid
+        acknowledged_at:
+          type: string
+          format: date-time
+    InspectionStatus:
+      type: string
+      enum:
+      - in_progress
+      - completed
+    SessionInput:
+      type: object
+      additionalProperties: false
+      required:
+      - login
+      - password
+      properties:
+        login:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+      - token
+      - expires_at
+      - user
+      properties:
+        token:
+          type: string
+          minLength: 1
+        expires_at:
+          type: string
+          format: date-time
+        user:
+          type: object
+          additionalProperties: false
+          required:
+          - id
+          - role
+          - store_id
+          properties:
+            id:
+              type: string
+              format: uuid
+            role:
+              type: string
+              enum:
+              - employee
+              - manager
+            store_id:
+              type: string
+              format: uuid
+    Forms:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - form_key
+            - title
+            - current_version
+            properties:
+              form_key:
+                "$ref": "#/components/schemas/FormKey"
+              title:
+                type: string
+                minLength: 1
+                maxLength: 100
+              current_version:
+                type: integer
+                minimum: 0
+                description: Значение 0 означает, что форму ещё не публиковали.
+    DraftInput:
+      example:
+        base_version: 1
+        schema:
+          schema_version: 1
+          title: Молочная продукция
+          components:
+          - id: quantity
+            type: number_input
+            label: Количество упаковок
+            required: true
+            min: 1
+            max: 9999
+          - id: expires_on
+            type: date_picker
+            label: Годен до
+            required: true
+          - id: damaged
+            type: checkbox
+            label: Упаковка повреждена
+            required: true
+          - id: comment
+            type: text_input
+            label: Комментарий
+            required: true
+            max_length: 240
+            visible_if:
+              field: damaged
+              equals: true
+      type: object
+      additionalProperties: false
+      required:
+      - base_version
+      - schema
+      properties:
+        base_version:
+          type: integer
+          minimum: 0
+        schema:
+          "$ref": "#/components/schemas/FormSchema"
+    Draft:
+      type: object
+      additionalProperties: false
+      required:
+      - draft_id
+      - form_key
+      - base_version
+      - schema
+      - author_id
+      - created_at
+      properties:
+        draft_id:
+          "$ref": "#/components/schemas/ClientId"
+        form_key:
+          "$ref": "#/components/schemas/FormKey"
+        base_version:
+          type: integer
+          minimum: 0
+        schema:
+          "$ref": "#/components/schemas/FormSchema"
+        author_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+    Drafts:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          minItems: 0
+          maxItems: 50
+          items:
+            "$ref": "#/components/schemas/Draft"
+        next_cursor:
+          type: string
+          nullable: true
+          description: На последней странице значение равно null.
+    ReviewId:
+      type: string
+      pattern: "^[0-9a-f]{64}$"
+      description: Отпечаток проверки конкретного черновика и набора примеров.
+    ReviewAcknowledgement:
+      type: object
+      additionalProperties: false
+      required: [review_id, confirmed, reason]
+      properties:
+        review_id:
+          "$ref": "#/components/schemas/ReviewId"
+        confirmed:
+          type: boolean
+          enum: [true]
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 400
+          description: После обрезки пробелов причина должна содержать от 1 до 400 символов.
+    ReviewErrors:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [path, code]
+        properties:
+          path:
+            type: string
+          code:
+            type: string
+    ReviewCase:
+      type: object
+      additionalProperties: false
+      required: [name, answers, visible, errors, expected_errors, expect_comment, matches]
+      properties:
+        name:
+          type: string
+          enum: [unanswered, intact, missing_comment, described]
+        answers:
+          "$ref": "#/components/schemas/Answers"
+        visible:
+          type: array
+          items:
+            "$ref": "#/components/schemas/FieldId"
+        errors:
+          "$ref": "#/components/schemas/ReviewErrors"
+        expected_errors:
+          "$ref": "#/components/schemas/ReviewErrors"
+        expect_comment:
+          type: boolean
+        matches:
+          type: boolean
+    DraftReview:
+      type: object
+      additionalProperties: false
+      required: [review_id, draft_id, base_version, suite_version, cases]
+      properties:
+        review_id:
+          "$ref": "#/components/schemas/ReviewId"
+        draft_id:
+          "$ref": "#/components/schemas/ClientId"
+        base_version:
+          type: integer
+          minimum: 0
+        suite_version:
+          type: string
+        cases:
+          type: array
+          description: Четыре примера для проверки упаковки. Пустой массив, если правило неприменимо.
+          items:
+            "$ref": "#/components/schemas/ReviewCase"
+        override_reason:
+          type: string
+          minLength: 1
+          maxLength: 400
+          readOnly: true
+          description: Только в истории подтверждённого выпуска с расхождениями.
+    ReleaseInput:
+      description: Публикация черновика или восстановление ранее выпущенной версии. Обе операции создают новый
+        релиз.
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - expected_version
+        - draft_id
+        properties:
+          expected_version:
+            type: integer
+            minimum: 0
+          draft_id:
+            "$ref": "#/components/schemas/ClientId"
+          acknowledgement:
+            "$ref": "#/components/schemas/ReviewAcknowledgement"
+      - type: object
+        additionalProperties: false
+        required:
+        - expected_version
+        - restore_version
+        - reason
+        properties:
+          expected_version:
+            type: integer
+            minimum: 1
+          restore_version:
+            type: integer
+            minimum: 1
+          reason:
+            type: string
+            minLength: 1
+    Release:
+      type: object
+      additionalProperties: false
+      required:
+      - release_id
+      - form_key
+      - version
+      - schema
+      - published_by
+      - published_at
+      properties:
+        release_id:
+          "$ref": "#/components/schemas/ClientId"
+        form_key:
+          "$ref": "#/components/schemas/FormKey"
+        version:
+          type: integer
+          minimum: 1
+        schema:
+          "$ref": "#/components/schemas/FormSchema"
+        published_by:
+          type: string
+          format: uuid
+        published_at:
+          type: string
+          format: date-time
+        draft_id:
+          "$ref": "#/components/schemas/ClientId"
+        review:
+          "$ref": "#/components/schemas/DraftReview"
+        restore_version:
+          type: integer
+          minimum: 1
+        reason:
+          type: string
+          minLength: 1
+      oneOf:
+      - required:
+        - draft_id
+        not:
+          anyOf:
+          - required:
+            - restore_version
+          - required:
+            - reason
+      - required:
+        - restore_version
+        - reason
+        not:
+          anyOf:
+          - required:
+            - draft_id
+          - required:
+            - review
+    Releases:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          minItems: 0
+          maxItems: 50
+          items:
+            "$ref": "#/components/schemas/Release"
+        next_cursor:
+          type: string
+          nullable: true
+          description: На последней странице значение равно null.
+    OfflineGrant:
+      type: string
+      pattern: '^[0-9a-f]{64}$'
+      description: Подтверждение версии, привязанное к сотруднику, магазину, категории и выпуску.
+    OfflineForms:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [form_key, version, schema, grant]
+            properties:
+              form_key:
+                "$ref": "#/components/schemas/FormKey"
+              version:
+                type: integer
+                minimum: 1
+              schema:
+                "$ref": "#/components/schemas/FormSchema"
+              grant:
+                "$ref": "#/components/schemas/OfflineGrant"
+    OfflineInput:
+      type: object
+      additionalProperties: false
+      required: [form_key, delivery_ref, line_no, client_schema_version, version, grant, answers]
+      properties:
+        form_key:
+          "$ref": "#/components/schemas/FormKey"
+        delivery_ref:
+          "$ref": "#/components/schemas/DeliveryRef"
+        line_no:
+          type: integer
+          minimum: 1
+          maximum: 9999
+        client_schema_version:
+          type: integer
+          enum: [1]
+        version:
+          type: integer
+          minimum: 1
+        grant:
+          "$ref": "#/components/schemas/OfflineGrant"
+        answers:
+          "$ref": "#/components/schemas/Answers"
+    InspectionInput:
+      example:
+        form_key: dairy
+        delivery_ref: SF-204
+        line_no: 8
+        client_schema_version: 1
+      type: object
+      additionalProperties: false
+      required:
+      - form_key
+      - delivery_ref
+      - line_no
+      - client_schema_version
+      properties:
+        form_key:
+          "$ref": "#/components/schemas/FormKey"
+        delivery_ref:
+          "$ref": "#/components/schemas/DeliveryRef"
+        line_no:
+          type: integer
+          minimum: 1
+          maximum: 9999
+        client_schema_version:
+          type: integer
+          enum:
+          - 1
+    InspectionSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - inspection_id
+      - form_key
+      - delivery_ref
+      - line_no
+      - version
+      - employee_id
+      - status
+      - started_at
+      properties:
+        inspection_id:
+          "$ref": "#/components/schemas/ClientId"
+        form_key:
+          "$ref": "#/components/schemas/FormKey"
+        delivery_ref:
+          "$ref": "#/components/schemas/DeliveryRef"
+        line_no:
+          type: integer
+          minimum: 1
+          maximum: 9999
+        version:
+          type: integer
+          minimum: 1
+        employee_id:
+          type: string
+          format: uuid
+        status:
+          "$ref": "#/components/schemas/InspectionStatus"
+        package_state:
+          "$ref": "#/components/schemas/PackageState"
+        answer_count:
+          type: integer
+          minimum: 0
+          maximum: 30
+          description: Число сохранённых ответов. Только для менеджера.
+        acknowledgement:
+          "$ref": "#/components/schemas/Acknowledgement"
+        started_at:
+          type: string
+          format: date-time
+    Inspections:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - next_cursor
+      properties:
+        items:
+          type: array
+          minItems: 0
+          maxItems: 50
+          items:
+            "$ref": "#/components/schemas/InspectionSummary"
+        next_cursor:
+          type: string
+          nullable: true
+          description: На последней странице значение равно null.
+    Inspection:
+      type: object
+      additionalProperties: false
+      required:
+      - inspection_id
+      - form_key
+      - delivery_ref
+      - line_no
+      - version
+      - employee_id
+      - status
+      - started_at
+      - schema
+      properties:
+        inspection_id:
+          "$ref": "#/components/schemas/ClientId"
+        form_key:
+          "$ref": "#/components/schemas/FormKey"
+        delivery_ref:
+          "$ref": "#/components/schemas/DeliveryRef"
+        line_no:
+          type: integer
+          minimum: 1
+          maximum: 9999
+        version:
+          type: integer
+          minimum: 1
+        employee_id:
+          type: string
+          format: uuid
+        status:
+          "$ref": "#/components/schemas/InspectionStatus"
+        package_state:
+          "$ref": "#/components/schemas/PackageState"
+        answer_count:
+          type: integer
+          minimum: 0
+          maximum: 30
+          description: Число сохранённых ответов. Только для менеджера.
+        acknowledgement:
+          "$ref": "#/components/schemas/Acknowledgement"
+        started_at:
+          type: string
+          format: date-time
+        schema:
+          "$ref": "#/components/schemas/FormSchema"
+        result:
+          "$ref": "#/components/schemas/Result"
+      oneOf:
+      - properties:
+          status:
+            type: string
+            enum:
+            - in_progress
+        not:
+          required:
+          - result
+      - properties:
+          status:
+            type: string
+            enum:
+            - completed
+        required:
+        - result
+    ResultInput:
+      example:
+        answers:
+          quantity: 8
+          expires_on: '2026-12-23'
+          damaged: true
+          comment: Помят угол коробки
+      type: object
+      additionalProperties: false
+      required:
+      - answers
+      properties:
+        answers:
+          "$ref": "#/components/schemas/Answers"
+    Result:
+      type: object
+      additionalProperties: false
+      required:
+      - inspection_id
+      - version
+      - answers
+      - completed_at
+      properties:
+        inspection_id:
+          "$ref": "#/components/schemas/ClientId"
+        version:
+          type: integer
+          minimum: 1
+        answers:
+          "$ref": "#/components/schemas/Answers"
+        completed_at:
+          type: string
+          format: date-time
+    Answers:
+      type: object
+      maxProperties: 30
+      description: >-
+        Ключи соответствуют идентификаторам видимых полей закреплённой версии. Сервер проверяет обязательность,
+        типы и ограничения. Дата передаётся строкой YYYY-MM-DD. Неизвестные и скрытые поля запрещены.
+      additionalProperties:
+        oneOf:
+        - type: integer
+        - type: boolean
+        - type: string
+    FieldId:
+      type: string
+      pattern: "^[a-z][a-z0-9_]{0,39}$"
+    FormSchema:
+      type: object
+      additionalProperties: false
+      required:
+      - schema_version
+      - title
+      - components
+      properties:
+        schema_version:
+          type: integer
+          enum:
+          - 1
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        components:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            "$ref": "#/components/schemas/Component"
+      description: >-
+        Порядок элементов задаёт порядок отображения. Сервер проверяет уникальность id, ссылки visible_if и соотношение
+        min ≤ max.
+    Component:
+      oneOf:
+      - "$ref": "#/components/schemas/NumberInput"
+      - "$ref": "#/components/schemas/DatePicker"
+      - "$ref": "#/components/schemas/Checkbox"
+      - "$ref": "#/components/schemas/TextInput"
+      discriminator:
+        propertyName: type
+        mapping:
+          number_input: "#/components/schemas/NumberInput"
+          date_picker: "#/components/schemas/DatePicker"
+          checkbox: "#/components/schemas/Checkbox"
+          text_input: "#/components/schemas/TextInput"
+    VisibilityCondition:
+      type: object
+      additionalProperties: false
+      required:
+      - field
+      - equals
+      properties:
+        field:
+          "$ref": "#/components/schemas/FieldId"
+        equals:
+          type: boolean
+      description: Условие может ссылаться на любой обязательный checkbox выше без собственного условия. Пока
+        ответа нет, поле скрыто. После выбора ответ должен совпасть с equals.
+    NumberInput:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - type
+      - label
+      - required
+      - min
+      - max
+      properties:
+        id:
+          "$ref": "#/components/schemas/FieldId"
+        type:
+          type: string
+          enum:
+          - number_input
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        required:
+          type: boolean
+        visible_if:
+          "$ref": "#/components/schemas/VisibilityCondition"
+        min:
+          type: integer
+          minimum: -1000000
+          maximum: 1000000
+        max:
+          type: integer
+          minimum: -1000000
+          maximum: 1000000
+    DatePicker:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - type
+      - label
+      - required
+      properties:
+        id:
+          "$ref": "#/components/schemas/FieldId"
+        type:
+          type: string
+          enum:
+          - date_picker
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        required:
+          type: boolean
+        visible_if:
+          "$ref": "#/components/schemas/VisibilityCondition"
+    Checkbox:
+      description: Явный выбор «Да» или «Нет». До выбора значение отсутствует. Для обязательного поля false считается ответом.
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - type
+      - label
+      - required
+      properties:
+        id:
+          "$ref": "#/components/schemas/FieldId"
+        type:
+          type: string
+          enum:
+          - checkbox
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        required:
+          type: boolean
+        visible_if:
+          "$ref": "#/components/schemas/VisibilityCondition"
+    TextInput:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - type
+      - label
+      - required
+      - max_length
+      properties:
+        id:
+          "$ref": "#/components/schemas/FieldId"
+        type:
+          type: string
+          enum:
+          - text_input
+        label:
+          type: string
+          minLength: 1
+          maxLength: 100
+        required:
+          type: boolean
+        visible_if:
+          "$ref": "#/components/schemas/VisibilityCondition"
+        max_length:
+          type: integer
+          minimum: 1
+          maximum: 500
+    Error:
+      example:
+        code: invalid_answers
+        message: Опишите повреждение упаковки
+        request_id: check-204-8
+        field_errors:
+        - path: /answers/comment
+          code: required
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - message
+      - request_id
+      properties:
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        request_id:
+          type: string
+          minLength: 1
+        field_errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - path
+            - code
+            properties:
+              path:
+                type: string
+                description: JSON Pointer относительно тела запроса.
+              code:
+                type: string
+                minLength: 1

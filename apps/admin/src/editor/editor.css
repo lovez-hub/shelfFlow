@@ -1,0 +1,121 @@
+#content:has(.editor) { padding-top: 1.5rem }
+.editor-nav, .editor-head, .toolbar, .version-line, .choices, .choices label, .check, .row-tools, .field-list li {
+  display: flex;
+  align-items: center;
+}
+.editor-nav { justify-content: space-between; margin: 0 -.6rem 1.1rem; flex-wrap: wrap }
+.editor-nav button { padding: .5rem .65rem; color: var(--teal); min-height: 38px; font-size: .9rem }
+.editor-head { gap: 1.5rem; justify-content: space-between; flex-wrap: wrap; margin-bottom: 1.7rem }
+.editor-head h1 { font-size: clamp(1.7rem, 3.2vw, 2.1rem) }
+.version-line { margin-top: .6rem; gap: .65rem; flex-wrap: wrap }
+.toolbar { flex-wrap: wrap; gap: .65rem }
+.toolbar button { font-size: .89rem; min-height: 43px; padding: .6rem .87rem }
+.editor > .notice { margin-bottom: 1.2rem }
+.editor-grid { display: grid; grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr); gap: 1.5rem; align-items: start }
+.editor-grid h2 { font-size: 1.22rem }
+.title-panel { padding: 1.2rem 1.4rem }
+.panel-title { margin: .4rem 0 1rem }
+.panel-title small { white-space: nowrap }
+.settings { gap: 1rem }
+.settings h2 { margin-bottom: .2rem }
+.fields { min-width: 0 }
+.field-list { list-style: none; padding: 0; display: grid; gap: .6rem }
+.field-list li { border-radius: 12px; background: white; border: 1px solid var(--line); padding: .5rem .6rem }
+.field-list .selected { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); background: #f5fcf9 }
+.field-select {
+  flex: 1;
+  text-align: left;
+  gap: .9rem;
+  padding: .55rem;
+  justify-content: flex-start;
+  font-size: .95rem;
+  line-height: 1.35;
+}
+.field-select small { display: flex; align-items: center; margin-top: .2rem; flex-wrap: wrap }
+.field-select small svg { width: .9rem; height: .9rem; margin-inline: .5rem .2rem }
+.field-icon { border-radius: 8px; background: #eef4f3; color: var(--muted); width: 40px; height: 40px; display: grid; place-items: center; flex-shrink: 0 }
+.selected .field-icon { background: var(--lime); color: var(--ink) }
+.row-tools { color: var(--muted); margin-left: .5rem }
+.row-tools .icon { width: 36px }
+.row-tools .remove:hover { color: var(--danger); background: #fff0ed }
+.row-tools .lucide { height: 17px; width: 17px }
+.add-field { width: 100%; color: var(--teal); border: 1px dashed #7e9f94; min-height: 54px; margin-top: .8rem }
+.add-field:hover { border-color: var(--teal) }
+.type-options { display: grid; gap: .8rem; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.type-options .secondary { justify-content: flex-start; gap: .8rem; text-align: left; padding: .8rem }
+.type-options .field-icon { background: var(--mint); color: var(--teal) }
+.bounds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem }
+.choices, .check { gap: .7rem }
+.choices { margin-top: .45rem; flex-wrap: wrap }
+.choices label { border: 1px solid #8a9f98; border-radius: 8px; padding: .6rem 1rem; gap: .55rem }
+.choices label:has(:checked) { border-color: var(--teal); background: var(--mint) }
+.choices label, .check, .check input, .choices input { cursor: pointer }
+.check input, .choices input { width: 19px; height: 19px; margin: 0; flex-shrink: 0 }
+.check { min-height: 32px }
+@media (max-width: 960px) {
+  .editor-grid { gap: 1rem; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) }
+  .field-list li { padding: .35rem }
+  .field-select { gap: .5rem; padding: .4rem }
+  .field-select .field-icon { width: 31px; height: 31px }
+  .row-tools { margin-left: .25rem }
+  .row-tools .icon { width: 32px }
+}
+@media (max-width: 760px) {
+  .editor-grid { grid-template-columns: minmax(0, 1fr) }
+  .title-panel { padding: 1rem }
+  .settings { scroll-margin-block: 1rem }
+  .toolbar { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem }
+  .toolbar button { padding: .7rem .4rem }
+  .toolbar button { overflow-wrap: anywhere }
+  .toolbar button, .editor-nav button { min-height: 44px }
+  .row-tools .icon { width: 44px; min-height: 44px }
+  .settings input { scroll-margin-top: 13rem }
+}
+@media (max-width: 460px) {
+  .field-select { font-size: .9rem }
+  .field-select small { font-size: .76rem }
+  .field-select .field-icon { display: none }
+  .type-options { grid-template-columns: minmax(0, 1fr) }
+  .toolbar button { font-size: .82rem }
+  .toolbar button svg { display: none }
+  .toolbar button { line-height: 1.3 }
+}
+
+.changes { list-style: none; padding: 0 }
+.changes li { padding: .85rem 0; border-top: 1px solid var(--line); font-size: .94rem }
+.changes li:last-child { padding-bottom: 0 }
+.changes li > div { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; color: var(--muted); font-size: .83rem }
+.changes strong { font-weight: 580; color: #825306 }
+.changes .added { color: var(--teal) }
+.changes .removed { color: var(--danger) }
+.changes p { margin-top: .35rem; font-size: .9rem }
+.changes del { text-decoration-color: #9caca8 }
+
+.revision { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem }
+.revision + .revision { border-top: 1px solid var(--line); padding-top: 1.25rem; margin-top: 1.25rem }
+.revision > button { flex-shrink: 0 }
+.revision .live { vertical-align: middle; margin-left: .4rem }
+.metadata { margin-block: .4rem }
+.stale { color: #854414 }
+.source p { font-size: .9rem; margin: .4rem 0 }
+.snapshot { padding: 1rem 1rem 1rem 2.5rem; border-radius: 10px; background: var(--bg) }
+.snapshot li + li { margin-top: .75rem }
+.reference { margin-bottom: 1.3rem }
+.reference summary + * { margin-top: 1rem }
+.editor-nav > div { display: flex; gap: .45rem; flex-wrap: wrap }
+@media (max-width: 650px) {
+  .revision { align-items: flex-start; flex-direction: column; gap: .8rem }
+  .revision > button { width: 100% }
+  .editor-nav > div { gap: .1rem }
+  .editor-nav { gap: .4rem; margin-bottom: .85rem }
+  .editor-nav button { font-size: .84rem; padding: .5rem }
+}
+
+.scan-presets { margin-top: 1.45rem }
+.scan-presets h3 { font-size: 1rem }
+.scan-presets small { margin: .4rem 0 .85rem }
+.phone-preview { display: grid; gap: .85rem; grid-template-columns: minmax(0, 1fr) }
+.phone-preview > h3 { overflow-wrap: anywhere; font-size: 1.1rem }
+.phone-preview > svg { justify-self: center; display: block; width: min(100%, 252px); height: auto }
+.phone-preview input { font: .9rem ui-monospace, monospace }
+.phone-preview [role=status] { text-align: center; color: var(--teal) }

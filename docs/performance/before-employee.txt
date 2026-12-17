@@ -1,0 +1,27 @@
+Limit  (cost=4667.32..4669.73 rows=21 width=79) (actual time=9.252..10.589 rows=21 loops=1)
+  Buffers: shared hit=2223
+  ->  Gather Merge  (cost=4667.32..6813.33 rows=18661 width=79) (actual time=9.252..10.587 rows=21 loops=1)
+        Workers Planned: 1
+        Workers Launched: 1
+        Buffers: shared hit=2223
+        ->  Sort  (cost=3667.31..3713.96 rows=18661 width=79) (actual time=8.123..8.125 rows=15 loops=2)
+              Sort Key: i.started_at DESC, i.inspection_id DESC
+              Sort Method: top-N heapsort  Memory: 30kB
+              Buffers: shared hit=2223
+              Worker 0:  Sort Method: top-N heapsort  Memory: 30kB
+              ->  Hash Join  (cost=1.04..3164.18 rows=18661 width=79) (actual time=0.070..5.637 rows=20000 loops=2)
+                    Hash Cond: (i.release_id = r.release_id)
+                    Buffers: shared hit=2178
+                    ->  Parallel Seq Scan on inspections i  (cost=0.00..3010.35 rows=18661 width=87) (actual time=0.004..3.842 rows=20000 loops=2)
+                          Filter: ((store_id = '23c1fd96-ce24-454b-9e54-e7096da8850f'::uuid) AND (employee_id = '32d878c6-e7cf-479c-9bfb-83a46f5350cc'::uuid))
+                          Rows Removed by Filter: 30000
+                          Buffers: shared hit=2128
+                    ->  Hash  (cost=1.02..1.02 rows=2 width=24) (actual time=0.007..0.008 rows=2 loops=2)
+                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                          Buffers: shared hit=2
+                          ->  Seq Scan on releases r  (cost=0.00..1.02 rows=2 width=24) (actual time=0.004..0.005 rows=2 loops=2)
+                                Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=246
+Planning Time: 0.677 ms
+Execution Time: 10.652 ms

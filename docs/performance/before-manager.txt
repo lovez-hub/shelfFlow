@@ -1,0 +1,40 @@
+Limit  (cost=7609.59..7636.62 rows=21 width=151) (actual time=43.447..43.459 rows=21 loops=1)
+  Buffers: shared hit=2135
+  ->  Result  (cost=7609.59..110574.82 rows=79973 width=151) (actual time=43.446..43.457 rows=21 loops=1)
+        Buffers: shared hit=2135
+        ->  Sort  (cost=7609.59..7809.52 rows=79973 width=175) (actual time=43.433..43.436 rows=21 loops=1)
+              Sort Key: i.started_at DESC, i.inspection_id DESC
+              Sort Method: top-N heapsort  Memory: 30kB
+              Buffers: shared hit=2135
+              ->  Hash Left Join  (cost=1.07..5453.39 rows=79973 width=175) (actual time=0.043..33.129 rows=80000 loops=1)
+                    Hash Cond: (i.inspection_id = k.inspection_id)
+                    Buffers: shared hit=2129
+                    ->  Hash Left Join  (cost=1.06..4243.77 rows=79973 width=355) (actual time=0.031..21.264 rows=80000 loops=1)
+                          Hash Cond: (i.inspection_id = a.inspection_id)
+                          Buffers: shared hit=2129
+                          ->  Hash Join  (cost=1.04..4033.82 rows=79973 width=323) (actual time=0.025..16.173 rows=80000 loops=1)
+                                Hash Cond: (i.release_id = r.release_id)
+                                Buffers: shared hit=2129
+                                ->  Seq Scan on inspections i  (cost=0.00..3378.00 rows=79973 width=103) (actual time=0.004..8.543 rows=80000 loops=1)
+                                      Filter: (store_id = '23c1fd96-ce24-454b-9e54-e7096da8850f'::uuid)
+                                      Rows Removed by Filter: 20000
+                                      Buffers: shared hit=2128
+                                ->  Hash  (cost=1.02..1.02 rows=2 width=252) (actual time=0.004..0.004 rows=2 loops=1)
+                                      Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on releases r  (cost=0.00..1.02 rows=2 width=252) (actual time=0.001..0.001 rows=2 loops=1)
+                                            Buffers: shared hit=1
+                          ->  Hash  (cost=0.00..0.00 rows=1 width=48) (actual time=0.001..0.001 rows=0 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 8kB
+                                ->  Seq Scan on results a  (cost=0.00..0.00 rows=1 width=48) (actual time=0.001..0.001 rows=0 loops=1)
+                    ->  Hash  (cost=0.00..0.00 rows=1 width=56) (actual time=0.001..0.001 rows=0 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 8kB
+                          ->  Seq Scan on inspection_acknowledgements k  (cost=0.00..0.00 rows=1 width=56) (actual time=0.001..0.001 rows=0 loops=1)
+                                Filter: (store_id = '23c1fd96-ce24-454b-9e54-e7096da8850f'::uuid)
+        SubPlan 1
+          ->  Aggregate  (cost=1.25..1.26 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=21)
+                ->  Function Scan on jsonb_object_keys  (cost=0.00..1.00 rows=100 width=0) (actual time=0.000..0.000 rows=0 loops=21)
+Planning:
+  Buffers: shared hit=319
+Planning Time: 0.921 ms
+Execution Time: 43.537 ms

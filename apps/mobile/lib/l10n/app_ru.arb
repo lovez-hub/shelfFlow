@@ -1,0 +1,21 @@
+{
+  "@@locale": "ru",
+  "journal": "Мои проверки",
+  "newInspection": "Новая проверка",
+  "inProgress": "В работе",
+  "completed": "Завершена",
+  "retry": "Повторить",
+  "submit": "Завершить проверку",
+  "login": "Логин",
+  "password": "Пароль",
+  "signIn": "Войти",
+  "signOut": "Выйти",
+  "required": "Заполните поле",
+  "invalidDate": "Выберите дату в календаре",
+  "invalidNumber": "Введите целое число",
+  "chooseBoolean": "Выберите «Да» или «Нет»",
+  "numberRange": "От {min} до {max}",
+  "@numberRange": {"placeholders": {"min": {"type": "int"}, "max": {"type": "int"}}},
+  "textLimit": "Не больше {max} символов",
+  "@textLimit": {"placeholders": {"max": {"type": "int"}}}
+}

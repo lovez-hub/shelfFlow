@@ -1,0 +1,1020 @@
+{
+  "uid": "shelfflow",
+  "title": "ShelfFlow · Приёмка",
+  "description": "Состояние сервисов, задержки и исходы публикаций и автономных отправок.",
+  "editable": false,
+  "tags": [
+    "shelfflow"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m"
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Go API",
+      "description": "Доступность внутренней точки сбора метрик Go для Prometheus.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shelfflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "up{job=\"shelfflow\"}",
+          "legendFormat": "Сбор метрик",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет связи",
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#006D5B"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "index": 1,
+                  "text": "Недоступен",
+                  "color": "#B23924"
+                },
+                "1": {
+                  "index": 0,
+                  "text": "Доступен",
+                  "color": "#007761"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "PostgreSQL",
+      "description": "Проверка соединения через тот же пул, который обслуживает приёмку.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shelfflow-prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "shelfflow_dependency_up{service=\"postgres\"}",
+          "legendFormat": "SQL",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет связи",
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#006D5B"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "index": 1,
+                  "text": "Недоступен",
+                  "color": "#B23924"
+                },
+                "1": {
+                  "index": 0,
+                  "text": "Доступен",
+                  "color": "#007761"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "FastAPI и MongoDB",
+      "description": "Запрос готовности к FastAPI включает проверку соединения с MongoDB.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shelfflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "shelfflow_dependency_up{service=\"authoring\"}",
+          "legendFormat": "Черновики",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет связи",
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#006D5B"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "index": 1,
+                  "text": "Недоступен",
+                  "color": "#B23924"
+                },
+                "1": {
+                  "index": 0,
+                  "text": "Доступен",
+                  "color": "#007761"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Время ответа · p95",
+      "description": "Оценка 95-го перцентиля запросов за выбранный период. Служебные проверки исключены.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shelfflow-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(shelfflow_http_request_duration_seconds_bucket{route!=\"GET /readyz\"}[$__range]))) * 1000",
+          "legendFormat": "p95",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "text": {
+          "valueSize": 36
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет запросов",
+          "unit": "ms",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#006D5B"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Запросы к API",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shelfflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "sum(rate(shelfflow_http_requests_total{route!=\"GET /readyz\",status=~\"2..\"}[$__rate_interval])) or vector(0)",
+          "legendFormat": "2xx",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "B",
+          "editorMode": "code",
+          "expr": "sum(rate(shelfflow_http_requests_total{route!=\"GET /readyz\",status=~\"4..\"}[$__rate_interval])) or vector(0)",
+          "legendFormat": "4xx",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "C",
+          "editorMode": "code",
+          "expr": "sum(rate(shelfflow_http_requests_total{route!=\"GET /readyz\",status=~\"5..\"}[$__rate_interval])) or vector(0)",
+          "legendFormat": "5xx",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет данных",
+          "unit": "reqps",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#006D5B"
+          },
+          "mappings": [],
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 9,
+            "drawStyle": "line",
+            "showPoints": "never",
+            "lineInterpolation": "linear",
+            "spanNulls": false,
+            "axisBorderShow": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "2xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#007761"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "4xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#CE7B17"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5xx"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#BB4032"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "title": "Задержка API",
+      "description": "",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shelfflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(shelfflow_http_request_duration_seconds_bucket{route!=\"GET /readyz\"}[$__rate_interval]))) * 1000",
+          "legendFormat": "p50",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "B",
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(shelfflow_http_request_duration_seconds_bucket{route!=\"GET /readyz\"}[$__rate_interval]))) * 1000",
+          "legendFormat": "p95",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "C",
+          "editorMode": "code",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(shelfflow_http_request_duration_seconds_bucket{route!=\"GET /readyz\"}[$__rate_interval]))) * 1000",
+          "legendFormat": "p99",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет данных",
+          "unit": "ms",
+          "decimals": 1,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#006D5B"
+          },
+          "mappings": [],
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 9,
+            "drawStyle": "line",
+            "showPoints": "never",
+            "lineInterpolation": "linear",
+            "spanNulls": false,
+            "axisBorderShow": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p50"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#008C77"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p95"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3477A5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p99"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#CE7713"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "title": "Публикации и откаты",
+      "description": "Количество попыток с момента запуска Go. Повтор подтверждает прошлую запись. Конфликт соответствует HTTP 409, отказ прочим 4xx, ошибка сбоям сервера.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shelfflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "sum(shelfflow_operations_total{operation=\"release\",outcome=\"created\"})",
+          "legendFormat": "Принято",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "B",
+          "editorMode": "code",
+          "expr": "sum(shelfflow_operations_total{operation=\"release\",outcome=\"replay\"})",
+          "legendFormat": "Повтор",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "C",
+          "editorMode": "code",
+          "expr": "sum(shelfflow_operations_total{operation=\"release\",outcome=\"conflict\"})",
+          "legendFormat": "Конфликт",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "D",
+          "editorMode": "code",
+          "expr": "sum(shelfflow_operations_total{operation=\"release\",outcome=\"rejected\"})",
+          "legendFormat": "Отказ",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "E",
+          "editorMode": "code",
+          "expr": "sum(shelfflow_operations_total{operation=\"release\",outcome=\"error\"})",
+          "legendFormat": "Ошибка",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": false,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 36
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет данных",
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#006D5B"
+          },
+          "mappings": []
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Принято"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#007761"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Повтор"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3F698C"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Конфликт"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#AE6715"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Отказ"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#903E6F"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ошибка"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#BB4032"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "title": "Отправки без сети",
+      "description": "Количество попыток с момента запуска Go. Повтор подтверждает прошлую запись. Конфликт соответствует HTTP 409, отказ прочим 4xx, ошибка сбоям сервера.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shelfflow-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "sum(shelfflow_operations_total{operation=\"offline\",outcome=\"created\"})",
+          "legendFormat": "Принято",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "B",
+          "editorMode": "code",
+          "expr": "sum(shelfflow_operations_total{operation=\"offline\",outcome=\"replay\"})",
+          "legendFormat": "Повтор",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "C",
+          "editorMode": "code",
+          "expr": "sum(shelfflow_operations_total{operation=\"offline\",outcome=\"conflict\"})",
+          "legendFormat": "Конфликт",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "D",
+          "editorMode": "code",
+          "expr": "sum(shelfflow_operations_total{operation=\"offline\",outcome=\"rejected\"})",
+          "legendFormat": "Отказ",
+          "range": false,
+          "instant": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "E",
+          "editorMode": "code",
+          "expr": "sum(shelfflow_operations_total{operation=\"offline\",outcome=\"error\"})",
+          "legendFormat": "Ошибка",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": false,
+        "text": {
+          "titleSize": 14,
+          "valueSize": 36
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет данных",
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#006D5B"
+          },
+          "mappings": []
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Принято"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#007761"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Повтор"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#3F698C"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Конфликт"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#AE6715"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Отказ"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#903E6F"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ошибка"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#BB4032"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "title": "Маршруты с ошибками · 4xx и 5xx",
+      "description": "Ответы с ошибками с момента запуска Go. Используются шаблоны зарегистрированных маршрутов.",
+      "type": "bargauge",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shelfflow-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shelfflow-prometheus"
+          },
+          "refId": "A",
+          "editorMode": "code",
+          "expr": "sum by(route, status) (shelfflow_http_requests_total{status=~\"[45]..\",route!=\"GET /readyz\"})",
+          "legendFormat": "{{status}}   {{route}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "showLegend": false
+        },
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": false,
+        "showThresholdLabels": false,
+        "showThresholdMarkers": false
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет данных",
+          "unit": "short",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#AE511F"
+          },
+          "mappings": []
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Приёмка без сети — ShelfFlow</title>
+  <link rel="icon" href="../../apps/admin/public/mark.svg">
+  <style>
+    @font-face {
+      font-family: Onest;
+      src: url("fonts/onest-latin-wght-normal.woff2") format("woff2");
+      font-weight: 100 900;
+    }
+    @font-face {
+      font-family: Onest;
+      src: url("fonts/onest-cyrillic-wght-normal.woff2") format("woff2");
+      unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+      font-weight: 100 900;
+    }
+    :root {
+      --ink: #123c35;
+      --muted: #546962;
+      --teal: #006d5b;
+      --mint: #e4f4ed;
+      --line: #d6e0de;
+      color: var(--ink);
+      background: white;
+      font: 430 100%/1.5 Onest, sans-serif;
+      font-synthesis: none;
+      overflow-wrap: anywhere;
+      scrollbar-color: var(--muted) var(--mint);
+    }
+    * { box-sizing: border-box }
+    ::selection { background: #d7f583; color: var(--ink) }
+    :focus-visible { outline: 3px solid var(--teal); outline-offset: 3px }
+    body, h1, h2, p, ol { margin: 0 }
+    body { max-width: 103rem; margin-inline: auto; padding: 0 clamp(1rem, 3.8vw, 4rem) 2rem }
+    header, .chapters-bar, header a, h1 { display: flex; align-items: center }
+    header, .chapters-bar { justify-content: space-between; gap: .75rem }
+    header { padding-block: 1.2rem; border-bottom: 1px solid var(--line); margin-bottom: 1.75rem }
+    h1 { gap: .58rem; font-size: 1.45rem; line-height: 1.3; letter-spacing: -.035em; font-weight: 730 }
+    header a { gap: .45rem; color: var(--teal); min-height: 44px; text-decoration: none; font-weight: 580 }
+    header a:hover, .toggle:hover { text-decoration: underline; text-underline-offset: .23em }
+    button { font: inherit; background: transparent; padding: 0; border: 0; color: inherit; cursor: pointer }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(20rem, 26vw, 23rem); gap: clamp(1.6rem, 3.5vw, 3.8rem); align-items: start }
+    .film { min-width: 0; position: sticky; top: 1rem }
+    .player { position: relative; border-radius: 14px; container-type: inline-size }
+    .start {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--ink) url("portfolio.png") center / cover no-repeat;
+    }
+    .start span {
+      position: absolute;
+      top: 5.4%;
+      left: 4.8%;
+      display: inline-flex;
+      align-items: center;
+      gap: .55em;
+      min-width: 15%;
+      padding: .56em .87em;
+      border-radius: .62em;
+      background: #d7f583;
+      color: var(--ink);
+      font-size: clamp(.875rem, 2.2cqw, 1.5rem);
+      line-height: 1.2;
+      font-weight: 650;
+    }
+    .start:hover span, .start:focus-visible span { background: white }
+    .start svg { width: .9em; height: .9em }
+    .start time { color: inherit; font-weight: 530 }
+    video { display: block; width: 100%; aspect-ratio: 16/9; border-radius: inherit; background: var(--ink) }
+    h2 { font-size: 1.35rem; letter-spacing: -.025em; font-weight: 670; line-height: 1.2; text-wrap: balance }
+    #current-title { margin: 1.25rem 0 .45rem; font-size: clamp(1.4rem, 2.2vw, 2rem) }
+    #current-text { max-width: 67ch; font-size: 1.06rem; color: #35554e; text-wrap: pretty }
+    [role=alert] { color: #90361a; margin-top: 1rem }
+    .chapters-bar { margin-bottom: .65rem }
+    .toggle { min-height: 44px; color: var(--teal); font-weight: 560; display: flex; align-items: center; gap: .45rem }
+    .toggle svg { width: 20px; height: 20px }
+    .toggle[aria-pressed=true] .lines, .toggle[aria-pressed=false] .check { display: none }
+    ol { list-style: none; padding: 0 }
+    li button {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 3.05rem 1fr;
+      text-align: left;
+      align-items: baseline;
+      column-gap: .35rem;
+      padding: .67rem .8rem;
+      min-height: 44px;
+      border-radius: 10px;
+      font-weight: 500;
+      line-height: 1.35;
+    }
+    li button:enabled:hover { background: var(--mint) }
+    li button[aria-current=time], li button[aria-current=time]:enabled:hover { color: white; background: var(--ink); font-weight: 620 }
+    time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .91rem }
+    [aria-current=time] time { color: #d7f583 }
+    li p { margin: .2rem .8rem .85rem; color: var(--muted); font-size: .96rem }
+    ol.compact p { display: none }
+    li button:disabled { cursor: auto }
+    @container (max-width: 25rem) {
+      .start span { padding: .38em .66em; gap: .38em }
+      .start time { display: none }
+    }
+    @media (max-width: 58rem) {
+      main { display: block }
+      header { margin-bottom: 1rem; padding-block: .6rem }
+      h1 { font-size: 1.25rem; gap: .4rem }
+      h1 img { width: 31px; height: 31px }
+      header a { font-size: .94rem }
+      .film { position: static }
+      .chapters-bar { margin: 1.4rem 0 .35rem; border-top: 1px solid var(--line); padding-top: .6rem }
+      .player { border-radius: 10px }
+      li button { padding: .78rem .45rem }
+      li p { margin-inline: .45rem }
+      #current-text { font-size: 1rem }
+    }
+    @media (max-height: 32rem) { .film { position: static } }
+    @media (max-width: 23rem) { header a svg { display: none } }
+    @media (forced-colors: active) { li button[aria-current=time] { outline: 2px solid Highlight } }
+    [hidden] { display: none }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><img src="../../apps/admin/public/mark.svg" alt="" width="37" height="37">ShelfFlow</h1>
+    <a href="ShelfFlow-portfolio.mp4">
+      Открыть MP4
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/>
+      </svg>
+    </a>
+  </header>
+  <main>
+    <section class="film" aria-label="Демонстрация ShelfFlow">
+      <div class="player">
+        <video controls playsinline preload="auto" poster="portfolio.png" src="ShelfFlow-portfolio.mp4"
+          aria-label="Приёмка товара без сети. Видео без звука с текстом глав." aria-describedby="current-text">
+          <a href="ShelfFlow-portfolio.mp4">Открыть ролик в формате MP4</a>
+        </video>
+        <button type="button" class="start" hidden>
+          <span>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M2 1.8a1 1 0 0 1 1.55-.84l10.1 6.2a1 1 0 0 1 0 1.68L3.55 15A1 1 0 0 1 2 14.2Z"/></svg>
+            Смотреть <time datetime="PT81.6S">1:22</time>
+          </span>
+        </button>
+      </div>
+      <p role="alert" hidden>Не удалось открыть видео. Проверьте, что файл ShelfFlow-portfolio.mp4 лежит рядом с этой страницей. Все главы можно прочитать на этой странице.</p>
+      <h2 id="current-title">Приёмка без сети</h2>
+      <p id="current-text">Два телефона приняли одну строку поставки SF-205. По другой строке потерялось подтверждение. Как магазин сверит количество и избежит дублей?</p>
+    </section>
+    <nav aria-labelledby="chapters">
+      <div class="chapters-bar">
+        <h2 id="chapters">Главы</h2>
+        <button type="button" class="toggle" aria-pressed="false" aria-controls="sections" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="lines" d="M3 6h18M3 12h18M3 18h11"/>
+            <path class="check" d="m3 13 6 6L21 5"/>
+          </svg>
+          Текст глав
+        </button>
+      </div>
+      <ol id="sections">
+        <li>
+          <button type="button" data-start="0">
+            <time datetime="PT0S">0:00</time>
+            <span>Приёмка без сети</span>
+          </button>
+          <p>Два телефона приняли одну строку поставки SF-205. По другой строке потерялось подтверждение. Как магазин сверит количество и избежит дублей?</p>
+        </li>
+        <li>
+          <button type="button" data-start="4.8">
+            <time datetime="PT4.8S">0:05</time>
+            <span>Редактор формы</span>
+          </button>
+          <p>Менеджер добавляет вопрос в форму приёмки молока. Описать дефект нужно, только если коробка повреждена.</p>
+        </li>
+        <li>
+          <button type="button" data-start="10">
+            <time datetime="PT10S">0:10</time>
+            <span>Четыре проверки до публикации</span>
+          </button>
+          <p>При ответе «Нет» форма требует описать целую коробку. Меняем условие на «Да». Теперь совпали все четыре примера.</p>
+        </li>
+        <li>
+          <button type="button" data-start="16.8">
+            <time datetime="PT16.8S">0:17</time>
+            <span>Подтверждение с причиной</span>
+          </button>
+          <p>Для овощей поставщик просит описать целые упаковки. Менеджер подтверждает исключение и оставляет причину в истории.</p>
+        </li>
+        <li>
+          <button type="button" data-start="23.2">
+            <time datetime="PT23.2S">0:23</time>
+            <span>Восстановление черновика</span>
+          </button>
+          <p>Менеджер вернул прежнюю форму. После перезапуска сотрудник продолжает начатую строку на версии 2.</p>
+        </li>
+        <li>
+          <button type="button" data-start="29.6">
+            <time datetime="PT29.6S">0:30</time>
+            <span>Дефект в журнале</span>
+          </button>
+          <p>Телефон сверил результат после обрыва связи. Менеджер увидел сообщение о дефекте и отметил его как прочитанное.</p>
+        </li>
+        <li>
+          <button type="button" data-start="36">
+            <time datetime="PT36S">0:36</time>
+            <span>Совместимость версий</span>
+          </button>
+          <p>У поля «Количество упаковок» сохранили ID и сменили подпись на «Вес в граммах». Редактор предупредил о риске. Возвращаем упаковки.</p>
+        </li>
+        <li>
+          <button type="button" data-start="41.6">
+            <time datetime="PT41.6S">0:42</time>
+            <span>Предпросмотр по QR</span>
+          </button>
+          <p>Менеджер считывает QR, входит в свой магазин и проверяет черновик. Пробные ответы в журнал не попадут.</p>
+        </li>
+        <li>
+          <button type="button" data-start="47.6">
+            <time datetime="PT47.6S">0:48</time>
+            <span>Новая строка без сети</span>
+          </button>
+          <p>Версия 4 уже на телефоне. Сотрудник выбирает форму и начинает новую строку без подключения к серверу.</p>
+        </li>
+        <li>
+          <button type="button" data-start="52.8">
+            <time datetime="PT52.8S">0:53</time>
+            <span>Этикетка GS1</span>
+          </button>
+          <p>Телефон считывает код товара и срок годности. Сотрудник проверяет значения перед заполнением.</p>
+        </li>
+        <li>
+          <button type="button" data-start="58.4">
+            <time datetime="PT58.4S">0:58</time>
+            <span>Очередь и смена версии</span>
+          </button>
+          <p>Обе строки сохранились после перезапуска. Пока телефон без связи, менеджер выпускает версию 5.</p>
+        </li>
+        <li>
+          <button type="button" data-start="64">
+            <time datetime="PT64S">1:04</time>
+            <span>Конфликт двух устройств</span>
+          </button>
+          <p>Другой телефон первым передал 4 упаковки. На втором устройстве остался ответ «24» для сверки. Конфликт не остановил очередь.</p>
+        </li>
+        <li>
+          <button type="button" data-start="70.4">
+            <time datetime="PT70.4S">1:10</time>
+            <span>Повтор без дубликата</span>
+          </button>
+          <p>Сервер принял 15 упаковок, но ответ потерялся. Повторный запрос вернул ту же запись по версии 4.</p>
+        </li>
+        <li>
+          <button type="button" data-start="76">
+            <time datetime="PT76S">1:16</time>
+            <span>Prometheus и Grafana</span>
+          </button>
+          <p>В Grafana видны задержка API и состояние сервисов. Для публикаций и отправок есть отдельные счётчики ошибок.</p>
+        </li>
+      </ol>
+    </nav>
+  </main>
+  <script>
+    const video = document.querySelector('video')
+    const start = document.querySelector('.start')
+    function showControls() {
+      const wasFocused = document.activeElement === start
+      start.hidden = true
+      video.controls = true
+      if (wasFocused) video.focus({ preventScroll: true })
+    }
+    function play() {
+      video.play().catch(error => {
+        if (video.error) unavailable()
+        else if (error.name !== 'AbortError') video.focus()
+      })
+    }
+    const list = document.querySelector('ol')
+    const toggle = document.querySelector('.toggle')
+    const title = document.querySelector('#current-title')
+    const text = document.querySelector('#current-text')
+    const chapters = [...list.querySelectorAll('button')].map(button => ({
+      button,
+      start: Number(button.dataset.start),
+      title: button.querySelector('span').textContent,
+      text: button.nextElementSibling.textContent,
+    }))
+    let active
+    function selectChapter() {
+      const current = chapters.findLast(chapter => chapter.start <= video.currentTime) || chapters[0]
+      if (current === active) return
+      active?.button.removeAttribute('aria-current')
+      current.button.setAttribute('aria-current', 'time')
+      title.textContent = current.title
+      text.textContent = current.text
+      active = current
+    }
+    function transcript(show) {
+      list.classList.toggle('compact', !show)
+      toggle.setAttribute('aria-pressed', String(show))
+    }
+    function unavailable() {
+      showControls()
+      document.querySelector('[role=alert]').hidden = false
+      for (const chapter of chapters) chapter.button.disabled = true
+      transcript(true)
+      toggle.hidden = true
+    }
+    for (const chapter of chapters) {
+      chapter.button.addEventListener('click', () => {
+        showControls()
+        video.currentTime = chapter.start
+        selectChapter()
+        if (video.getBoundingClientRect().top < 0) {
+          video.focus({ preventScroll: true })
+          video.scrollIntoView({ block: 'center' })
+        }
+        play()
+      })
+    }
+    toggle.addEventListener('click', () => transcript(list.classList.contains('compact')))
+    video.controls = false
+    start.hidden = false
+    start.addEventListener('click', () => {
+      showControls()
+      play()
+    })
+    video.addEventListener('play', showControls, { once: true })
+    toggle.hidden = false
+    transcript(false)
+    selectChapter()
+    video.addEventListener('timeupdate', selectChapter)
+    video.addEventListener('seeked', selectChapter)
+    video.addEventListener('error', unavailable)
+    if (video.error) unavailable()
+    if (window.VTTCue) {
+      const captions = video.addTextTrack('captions', 'Русский', 'ru')
+      chapters.forEach((chapter, i) => {
+        captions.addCue(new VTTCue(chapter.start, chapters[i + 1]?.start ?? 81.6, chapter.text))
+      })
+      captions.mode = 'disabled'
+    }
+  </script>
+</body>
+</html>

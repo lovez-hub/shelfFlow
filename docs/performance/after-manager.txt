@@ -1,0 +1,28 @@
+Limit  (cost=0.42..30.99 rows=21 width=151) (actual time=0.024..0.050 rows=21 loops=1)
+  Buffers: shared hit=5
+  ->  Nested Loop Left Join  (cost=0.42..116419.22 rows=79973 width=151) (actual time=0.023..0.048 rows=21 loops=1)
+        Join Filter: (k.inspection_id = i.inspection_id)
+        Buffers: shared hit=5
+        ->  Nested Loop Left Join  (cost=0.42..13453.98 rows=79973 width=355) (actual time=0.016..0.026 rows=21 loops=1)
+              Join Filter: (i.inspection_id = a.inspection_id)
+              Buffers: shared hit=5
+              ->  Nested Loop  (cost=0.42..12454.32 rows=79973 width=323) (actual time=0.014..0.019 rows=21 loops=1)
+                    Join Filter: (r.release_id = i.release_id)
+                    Buffers: shared hit=5
+                    ->  Index Scan using store_journal on inspections i  (cost=0.42..10453.97 rows=79973 width=103) (actual time=0.008..0.009 rows=21 loops=1)
+                          Index Cond: (store_id = '23c1fd96-ce24-454b-9e54-e7096da8850f'::uuid)
+                          Buffers: shared hit=4
+                    ->  Materialize  (cost=0.00..1.03 rows=2 width=252) (actual time=0.000..0.000 rows=1 loops=21)
+                          Buffers: shared hit=1
+                          ->  Seq Scan on releases r  (cost=0.00..1.02 rows=2 width=252) (actual time=0.002..0.002 rows=1 loops=1)
+                                Buffers: shared hit=1
+              ->  Seq Scan on results a  (cost=0.00..0.00 rows=1 width=48) (actual time=0.000..0.000 rows=0 loops=21)
+        ->  Seq Scan on inspection_acknowledgements k  (cost=0.00..0.00 rows=1 width=56) (actual time=0.000..0.000 rows=0 loops=21)
+              Filter: (store_id = '23c1fd96-ce24-454b-9e54-e7096da8850f'::uuid)
+        SubPlan 1
+          ->  Aggregate  (cost=1.25..1.26 rows=1 width=8) (actual time=0.000..0.000 rows=1 loops=21)
+                ->  Function Scan on jsonb_object_keys  (cost=0.00..1.00 rows=100 width=0) (actual time=0.000..0.000 rows=0 loops=21)
+Planning:
+  Buffers: shared hit=363
+Planning Time: 1.020 ms
+Execution Time: 0.103 ms

@@ -1,0 +1,16 @@
+Limit  (cost=0.42..6.44 rows=21 width=79) (actual time=0.017..0.023 rows=21 loops=1)
+  Buffers: shared hit=8
+  ->  Nested Loop  (cost=0.42..9103.61 rows=31723 width=79) (actual time=0.016..0.022 rows=21 loops=1)
+        Join Filter: (r.release_id = i.release_id)
+        Buffers: shared hit=8
+        ->  Index Scan using employee_journal on inspections i  (cost=0.42..8309.51 rows=31723 width=87) (actual time=0.011..0.013 rows=21 loops=1)
+              Index Cond: ((store_id = '23c1fd96-ce24-454b-9e54-e7096da8850f'::uuid) AND (employee_id = '32d878c6-e7cf-479c-9bfb-83a46f5350cc'::uuid))
+              Buffers: shared hit=7
+        ->  Materialize  (cost=0.00..1.03 rows=2 width=24) (actual time=0.000..0.000 rows=1 loops=21)
+              Buffers: shared hit=1
+              ->  Seq Scan on releases r  (cost=0.00..1.02 rows=2 width=24) (actual time=0.002..0.002 rows=1 loops=1)
+                    Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=290
+Planning Time: 0.746 ms
+Execution Time: 0.052 ms

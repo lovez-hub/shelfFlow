@@ -1,0 +1,6 @@
+node_modules
+dist
+.review
+playwright-report
+test-results
+tests

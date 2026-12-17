@@ -1,0 +1,15 @@
+.compatibility {
+  padding: 1rem 1.1rem;
+  background: #fff6e2;
+  color: #694313;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.compatibility h3 { display: flex; gap: .55rem; align-items: center; color: #59360d; font-size: 1rem }
+.compatibility h3 svg { flex-shrink: 0 }
+.compatibility ul { list-style: none; padding: 0; margin: .65rem 0 }
+.compatibility li + li { margin-top: .55rem }
+.compatibility code { font-size: .87rem; margin-right: .4rem; color: #59360d }
+.compatibility > p { font-size: .86rem }

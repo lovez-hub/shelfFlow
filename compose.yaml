@@ -1,0 +1,126 @@
+name: shelfflow
+services:
+  postgres:
+    build: ./services/core/migrations
+    environment:
+      POSTGRES_DB: shelfflow
+      POSTGRES_USER: shelfflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run make init}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "shelfflow", "-d", "shelfflow"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  mongo:
+    image: mongo:8.0
+    volumes:
+      - drafts:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping: 1}).ok"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
+  authoring:
+    build: ./services/authoring
+    environment:
+      MONGO_URI: mongodb://mongo:27017/shelfflow
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?Run make init}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  core:
+    build: ./services/core
+    environment:
+      DATABASE_URL: postgres://shelfflow:${POSTGRES_PASSWORD:?Run make init}@postgres:5432/shelfflow?sslmode=disable
+      AUTHORING_URL: http://authoring:8000
+      METRICS_ADDR: ":9091"
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?Run make init}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Run make init}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/readyz"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  admin:
+    build: ./apps/admin
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-5173}:80"
+    depends_on:
+      core:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    profiles: [monitoring]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - metrics:/prometheus
+    depends_on:
+      core:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/ready"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    profiles: [monitoring]
+    env_file:
+      - ${SHELFFLOW_MONITOR_ENV:-.local/monitoring.env}
+    environment:
+      GF_SECURITY_ADMIN_USER: shelfflow
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_DEFAULT_THEME: light
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/shelfflow/dashboards/shelfflow.json
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/shelfflow/dashboards:ro
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 4s
+      timeout: 3s
+      retries: 25
+
+volumes:
+  pgdata:
+  drafts:
+  metrics:
