@@ -115,3 +115,46 @@ test('a session boundary between a lost write and recovery cannot generate a dup
   const draft = await second.save('produce', input)
   expect(calls[0]).toBe('/api/v1/forms/produce/drafts/' + draft.draft_id)
 })
+
+test.each([
+  ['wrong UUID', { draft_id: 'other' }],
+  ['another category', { form_key: 'dairy' }],
+  ['another author', { author_id: 'other' }],
+  ['changed answers', { schema: { ...input.schema, title: 'Другой заголовок' } }],
+  ['missing schema', { schema: null }],
+])('a draft with %s cannot confirm a save or discard its retry address', async (_, patch) => {
+  const paths: string[] = []
+  vi.stubGlobal('fetch', async (path: string) => {
+    paths.push(path)
+    return Response.json({ ...resource(path), ...(paths.length === 1 ? patch : {}) })
+  })
+  const client = api()
+  await expect(client.save('produce', input)).rejects.toMatchObject({ code: 'invalid_response' })
+  await expect(client.save('produce', input)).resolves.toMatchObject(input)
+  expect(paths).toEqual([paths[0], paths[0]])
+})
+
+test('reconciliation cannot accept a different resource with matching content', async () => {
+  const methods: string[] = []
+  vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
+    methods.push(init.method!)
+    if (init.method === 'PUT') throw new TypeError('Lost reply')
+    return Response.json({ ...resource(path), draft_id: 'different' })
+  })
+  await expect(api().save('produce', input)).rejects.toMatchObject({ code: 'invalid_response' })
+  expect(methods).toEqual(['PUT', 'GET'])
+})
+
+test('a publication needs its own release id and the requested version', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({
+    ...resource('/forms/produce/drafts/first'), release_id: 'different',
+    published_by: session.user.id, version: 1,
+  }))
+  await expect(api().release('produce', { expected_version: 0, draft_id: 'first' }))
+    .rejects.toMatchObject({ code: 'invalid_response' })
+})
+
+test('a malformed confirmation cannot hide a damage report', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ acknowledged_by: session.user.id }))
+  await expect(api().acknowledge('row')).rejects.toMatchObject({ code: 'invalid_response' })
+})

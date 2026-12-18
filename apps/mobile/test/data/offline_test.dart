@@ -212,6 +212,90 @@ void main() {
     expect((await login().drafts.offline.entries()).single.pending, isTrue);
   });
 
+  test('overlapping sync requests keep their own frozen line selections', () async {
+    final first = await local();
+    final second = await local(9);
+    final third = await local(10);
+    final calls = <String>[];
+    final started = Completer<void>();
+    final reply = Completer<http.Response>();
+    handle = (request) async {
+      final id = request.url.pathSegments.reversed.elementAt(1);
+      calls.add(id);
+      if (id == first.summary.id) {
+        started.complete();
+        return reply.future;
+      }
+      return response({...inspectionJson(id: id, answers: answers), 'line_no': 9});
+    };
+    final sending = repo.sync(only: {first.summary.id});
+    await started.future;
+    final selection = {second.summary.id};
+    final queued = repo.sync(only: selection);
+    selection.clear();
+    expect(calls, [first.summary.id]);
+    reply.complete(response(inspectionJson(id: first.summary.id, answers: answers)));
+    await Future.wait([sending, queued]);
+    expect(calls, [first.summary.id, second.summary.id]);
+    expect((await repo.drafts.offline.entries()).single.command.id, third.summary.id);
+  });
+
+  test('the next upload skips drafts edited or discarded while waiting', () async {
+    final first = await local();
+    final edited = await local(9);
+    final discarded = await local(10);
+    final calls = <String>[];
+    handle = (request) async {
+      final id = request.url.pathSegments.reversed.elementAt(1);
+      calls.add(id);
+      if (id == first.summary.id) {
+        await repo.drafts.save(edited, {...answers, 'quantity': 18});
+        await repo.drafts.offline.forget(discarded.summary.id);
+        return response(inspectionJson(id: id, answers: answers));
+      }
+      return failure(409, 'line_exists');
+    };
+    await repo.sync();
+    expect(calls, [first.summary.id]);
+    expect((await repo.drafts.offline.entries()).single.command.id, edited.summary.id);
+    expect((await repo.drafts.read(edited))?.answers['quantity'], 18);
+  });
+
+  test('a late upload cannot remove a newer local draft', () async {
+    final row = await local();
+    final started = Completer<void>();
+    final reply = Completer<http.Response>();
+    handle = (request) async {
+      started.complete();
+      return reply.future;
+    };
+    final uploading = repo.sync();
+    await started.future;
+    final edited = {...answers, 'quantity': 11};
+    await repo.drafts.save(row, edited);
+    reply.complete(response(inspectionJson(id: row.summary.id, answers: answers)));
+    await uploading;
+    expect((await repo.drafts.read(row))?.answers, edited);
+    expect((await repo.drafts.offline.entries()).single.pending, isFalse);
+  });
+
+  test('a late refusal cannot recreate a discarded line', () async {
+    final row = await local();
+    final started = Completer<void>();
+    final reply = Completer<http.Response>();
+    handle = (request) async {
+      started.complete();
+      return reply.future;
+    };
+    final uploading = repo.sync();
+    await started.future;
+    await repo.drafts.offline.forget(row.summary.id);
+    reply.complete(failure(409, 'line_exists'));
+    await uploading;
+    expect((await repo.drafts.offline.scan()).unreadable, isFalse);
+    expect(await repo.drafts.offline.entries(), isEmpty);
+  });
+
   test('logout wins over a late sync response', () async {
     await local();
     final started = Completer<void>();

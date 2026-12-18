@@ -21,24 +21,32 @@ String _decode(_Frame frame) {
   final source = RGBLuminanceSource(frame.width, frame.height, frame.pixels);
   final bitmap = BinaryBitmap(HybridBinarizer(source));
   final reader = GenericMultipleBarcodeReader(MultiFormatReader());
-  final results = reader.decodeMultiple(
-    bitmap,
-    DecodeHint(
-      tryHarder: true,
-      assumeGs1: true,
-      possibleFormats: [
-        BarcodeFormat.qrCode,
-        if (!frame.preview) ...[
-          BarcodeFormat.dataMatrix,
-          BarcodeFormat.code128,
-          BarcodeFormat.ean8,
-          BarcodeFormat.ean13,
-          BarcodeFormat.upcA,
-          BarcodeFormat.itf,
-        ],
+  final hints = DecodeHint(
+    tryHarder: true,
+    assumeGs1: true,
+    possibleFormats: [
+      BarcodeFormat.qrCode,
+      if (!frame.preview) ...[
+        BarcodeFormat.dataMatrix,
+        BarcodeFormat.code128,
+        BarcodeFormat.ean8,
+        BarcodeFormat.ean13,
+        BarcodeFormat.upcA,
+        BarcodeFormat.itf,
       ],
-    ),
+    ],
   );
+  List<Result> results;
+  try {
+    results = reader.decodeMultiple(bitmap, hints);
+  } on NotFoundException {
+    if (!frame.preview) rethrow;
+    final screenshot = BinaryBitmap(GlobalHistogramBinarizer(source));
+    final bounds = screenshot.blackMatrix.getEnclosingRectangle();
+    if (bounds == null || (bounds[2] - bounds[3]).abs() > 1) rethrow;
+    screenshot.blackMatrix.rotate180();
+    results = reader.decodeMultiple(screenshot, hints);
+  }
   return singleCode(results.map((result) => result.text));
 }
 

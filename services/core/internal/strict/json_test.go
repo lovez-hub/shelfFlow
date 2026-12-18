@@ -18,3 +18,27 @@ func TestDecode(t *testing.T) {
 		t.Errorf("lost numeric type %v %v", n, err)
 	}
 }
+
+func TestUnicodeEscapes(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		body  string
+		valid bool
+	}{
+		{"lone high surrogate", `{"label":"\ud83d"}`, false},
+		{"lone low surrogate", `{"\uDE80":"value"}`, false},
+		{"reversed pair", `["\uDE80\uD83D"]`, false},
+		{"two high surrogates", `"\uD83D\uD800"`, false},
+		{"split pair", `["\ud83d","\ude80"]`, false},
+		{"valid pair", `"\ud83d\uDE80"`, true},
+		{"escaped backslash", `"\\ud800"`, true},
+		{"replacement character", `"\uFFFD"`, true},
+		{"raw text", `"Поставка 🚀"`, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := Decode([]byte(tt.body)); (err == nil) != tt.valid {
+				t.Fatalf("Decode(%s) returned %v, want valid=%t", tt.body, err, tt.valid)
+			}
+		})
+	}
+}

@@ -182,6 +182,26 @@ final class OfflineStore {
 
   Future<List<LocalEntry>> entries() async => (await scan()).entries;
 
+  Future<LocalEntry?> _pending(String id) async {
+    final key = '$_prefix$id';
+    final data = await _read(key);
+    if (data == null) return null;
+    final entry = await _decode(_command(key, data), data);
+    return entry.waiting ? entry : null;
+  }
+
+  Stream<LocalEntry> waiting({Set<String>? only}) async* {
+    for (final id in await _owner.ids()) {
+      if (!validCommandId(id) || (only != null && !only.contains(id))) continue;
+      try {
+        final entry = await _owner._ordered(() => _pending(id));
+        if (entry != null) yield entry;
+      } on ApiFailure catch (error) {
+        if (error.code != 'invalid_draft') rethrow;
+      }
+    }
+  }
+
   Future<Inspection?> begin(StartCommand cmd, {bool offline = false, int? version}) =>
       _owner._ordered(() async {
         // Keep the duplicate check and the initial write in one critical section.
@@ -227,7 +247,9 @@ final class OfflineStore {
 
   // Both versions belong to one employee and the same confirmed reservation.
   // Keep the original draft separate so a failed metadata write cannot erase it.
-  Future<void> keepConflict(Inspection saved) => _owner._ordered(() async {
+  Future<void> keepConflict(Inspection saved) => _owner._ordered(() => _keepConflict(saved));
+
+  Future<void> _keepConflict(Inspection saved) async {
     if (saved.result == null) throw const FormatException();
     final key = '$_prefix${_owner._key(saved)}';
     final entry = LocalEntry._(
@@ -238,11 +260,26 @@ final class OfflineStore {
       null,
     );
     await _write(key, entry.toJson());
-  });
+  }
 
-  Future<void> reject(LocalEntry entry, String code) => _owner._ordered(
-    () => _write('$_prefix${entry.command.id}', {...entry.toJson(), 'rejection': code}),
-  );
+  Future<void> settle(LocalEntry sent, {String? rejection, Inspection? conflict}) =>
+      _owner._ordered(() async {
+        final key = '$_prefix${sent.command.id}';
+        final current = await _pending(sent.command.id);
+        if (current == null ||
+            current.grant != sent.grant ||
+            current.inspection?.summary.startedAt != sent.inspection?.summary.startedAt ||
+            current.inspection?.summary.version != sent.inspection?.summary.version ||
+            !mapEquals(current.command.toJson(), sent.command.toJson()) ||
+            !mapEquals(current.draft?.answers, sent.draft?.answers)) {
+          return;
+        }
+        if (conflict != null) return _keepConflict(conflict);
+        if (rejection != null) {
+          return _write(key, {...current.toJson(), 'rejection': rejection});
+        }
+        await _erase(current.command.id);
+      });
 
   Future<void> forgetDamaged(String id) => _owner._ordered(() async {
     // The row may have been repaired while the confirmation was visible.

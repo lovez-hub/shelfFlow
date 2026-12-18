@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,24 @@ void main() {
       PreviewAddress.parse(await decodeImageCode(bytes, preview: true)).id,
       inspectionId,
     );
+  });
+  test('a screenshot from the editor preserves the exact draft address', () async {
+    final bytes = await File('test/fixtures/editor-preview.png').readAsBytes();
+    expect(
+      await decodeImageCode(bytes, preview: true),
+      'shelfflow:preview:1:dairy:235d4546-4b03-4afa-ae0d-4e7597a8de74',
+    );
+  });
+  test('a narrow preview remains readable at a fractional module size', () async {
+    final bytes = await File('test/fixtures/editor-preview-small.png').readAsBytes();
+    expect(
+      await decodeImageCode(bytes, preview: true),
+      'shelfflow:preview:1:dairy:be47a605-f20f-43ad-a039-4cefebd3aef5',
+    );
+  });
+  test('two editor previews cannot select a draft', () async {
+    final bytes = await File('test/fixtures/editor-pair.png').readAsBytes();
+    await expectLater(decodeImageCode(bytes, preview: true), throwsFormatException);
   });
   for (final entry in {
     BarcodeFormat.code128: '\u00f1$raw',

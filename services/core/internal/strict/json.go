@@ -4,17 +4,17 @@ package strict
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/json/jsontext"
 	"errors"
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 )
 
 var errInvalid = errors.New("invalid JSON document")
 
 func Decode(body []byte) (any, error) {
-	if !utf8.Valid(body) || !json.Valid(body) {
+	if !jsontext.Value(body).IsValid() {
 		return nil, errInvalid
 	}
 	dec := json.NewDecoder(bytes.NewReader(body))
@@ -40,9 +40,6 @@ func value(dec *json.Decoder, depth int) (any, error) {
 			}
 			k, ok := key.(string)
 			if !ok || strings.ContainsRune(k, 0) {
-				return nil, errInvalid
-			}
-			if _, duplicate := obj[k]; duplicate {
 				return nil, errInvalid
 			}
 			obj[k], err = value(dec, depth+1)

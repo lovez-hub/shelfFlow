@@ -76,6 +76,10 @@ function supported<T extends { schema: FormSchema }>(resource: T) {
   return resource
 }
 
+function invalidResponse() {
+  return new ApiError(0, 'invalid_response', 'Сервер не подтвердил операцию. Проверьте данные и повторите попытку.')
+}
+
 function uncertain(error: unknown) {
   return error instanceof ApiError && [0, 500, 502, 504].includes(error.status)
 }
@@ -134,18 +138,24 @@ export class ManagerApi {
   async acknowledge(id: string) {
     const path = '/inspections/' + encodeURIComponent(id) + '/acknowledgement'
     const write = () => this.send<DamageReceipt>(path, 'PUT', '{}')
+    let receipt: DamageReceipt
     try {
-      return await write()
+      receipt = await write()
     } catch (error) {
       if (!uncertain(error) && !(error instanceof ApiError && error.status === 503)) throw error
       const row = await this.inspection(id)
-      return row.acknowledgement ?? await write()
+      receipt = row.acknowledgement ?? await write()
     }
+    if (!receipt || typeof receipt.acknowledged_by !== 'string' || !receipt.acknowledged_by.trim() ||
+        typeof receipt.acknowledged_at !== 'string' || !Number.isFinite(Date.parse(receipt.acknowledged_at))) {
+      throw invalidResponse()
+    }
+    return receipt
   }
 
   save(key: FormKey, input: DraftInput) {
     return this.write<Draft>('/forms/' + key + '/drafts', input, draft =>
-      draft.author_id === this.session.user.id && draft.base_version === input.base_version &&
+      draft.form_key === key && draft.author_id === this.session.user.id && draft.base_version === input.base_version &&
       compare(input.schema, draft.schema).length === 0)
   }
 
@@ -161,7 +171,7 @@ export class ManagerApi {
 
   release(key: FormKey, input: ReleaseInput) {
     return this.write<Release>('/forms/' + key + '/releases', input, release =>
-      release.published_by === this.session.user.id && release.version === input.expected_version + 1 &&
+      release.form_key === key && release.published_by === this.session.user.id && release.version === input.expected_version + 1 &&
       ('draft_id' in input
         ? 'draft_id' in release && input.draft_id === release.draft_id &&
           input.acknowledgement?.reason === release.review?.override_reason &&
@@ -189,14 +199,20 @@ export class ManagerApi {
           if (uncertain(error) || (error instanceof ApiError && [404, 503].includes(error.status))) return
           throw error
         })
-        if (existing && matches(supported(existing))) result = existing
+        if (existing !== undefined) result = existing
         else if (unavailable) throw error
         else result = await this.send<T>(path, 'PUT', body)
       }
-      this.pending.delete(key)
-      return supported(result)
+      if (!result || typeof result !== 'object' || schemaIssues(result.schema).length) throw invalidResponse()
+      const id = 'schema' in input
+        ? ('draft_id' in result && result.draft_id)
+        : ('release_id' in result && result.release_id)
+      if (path !== collection + '/' + id || !matches(result)) throw invalidResponse()
+      if (this.pending.get(key) === path) this.pending.delete(key)
+      return result
     } catch (error) {
-      if (error instanceof ApiError && error.status !== 401 && error.status >= 400 && error.status < 500) this.pending.delete(key)
+      if (error instanceof ApiError && error.status !== 401 && error.status >= 400 && error.status < 500 &&
+          this.pending.get(key) === path) this.pending.delete(key)
       throw error
     }
   }

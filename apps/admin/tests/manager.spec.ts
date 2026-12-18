@@ -233,7 +233,8 @@ async function packagingEditor(page: Page, min?: number) {
     const body = route.request().postDataJSON()
     decisions.push(body)
     const result = {
-      ...publication(1, 'Количество'), draft_id: body.draft_id, schema: revisions.get(body.draft_id),
+      ...publication(1, 'Количество'), release_id: route.request().url().split('/').pop()!,
+      draft_id: body.draft_id, schema: revisions.get(body.draft_id),
       review: { ...review(body.draft_id), override_reason: body.acknowledgement?.reason },
     }
     releases.push(result)

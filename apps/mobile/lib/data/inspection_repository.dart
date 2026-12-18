@@ -72,13 +72,19 @@ final class InspectionRepository {
     return row;
   }
 
-  Future<void> sync({Set<String>? only}) =>
-      _syncing ??= _sync(only).whenComplete(() => _syncing = null);
+  Future<void> sync({Set<String>? only}) {
+    final ids = only == null ? null : Set<String>.unmodifiable(only);
+    final current = _syncing;
+    final next = current == null ? _sync(ids) : current.then((_) => _sync(ids));
+    _syncing = next;
+    return next.whenComplete(() {
+      if (identical(_syncing, next)) _syncing = null;
+    });
+  }
 
   Future<void> _sync(Set<String>? only) async {
     _checkSession();
-    for (final entry in await _offline.entries()) {
-      if (!entry.waiting || (only != null && !only.contains(entry.command.id))) continue;
+    await for (final entry in _offline.waiting(only: only)) {
       _checkSession();
       final row = entry.inspection!;
       final answers = entry.draft!.answers;
@@ -87,11 +93,11 @@ final class InspectionRepository {
             ? await finish(row, answers, reconcile: true)
             : await _upload(entry, answers);
         if (!mapEquals(saved.result?.answers, answers)) {
-          if (entry.grant == null) {
-            await _offline.keepConflict(saved);
-          } else {
-            await _offline.reject(entry, 'result_locked');
-          }
+          await _offline.settle(
+            entry,
+            rejection: 'result_locked',
+            conflict: entry.grant == null ? saved : null,
+          );
           continue;
         }
       } on ApiFailure catch (error) {
@@ -100,12 +106,12 @@ final class InspectionRepository {
         }
         if (error.uncertain && !const [403, 404, 409].contains(error.status)) rethrow;
         if (!const [400, 403, 404, 409, 413, 422].contains(error.status)) rethrow;
-        await _offline.reject(entry, error.code);
+        await _offline.settle(entry, rejection: error.code);
         continue;
       } on UnsupportedSchema {
         throw const ApiFailure('unsupported_schema');
       }
-      await _offline.forget(entry.command.id);
+      await _offline.settle(entry);
     }
   }
 
