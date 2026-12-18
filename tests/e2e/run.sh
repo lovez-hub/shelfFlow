@@ -24,6 +24,7 @@ YAML
     exit 0
 fi
 if [ "${1:-}" = --clients ] || [ "${1:-}" = --ios ]; then
+    (cd apps/mobile && flutter pub get --enforce-lockfile && flutter gen-l10n)
     docker compose up -d --wait --build
 else
     docker compose up -d --wait --build core authoring
@@ -38,7 +39,7 @@ if [ "${1:-}" = --clients ] || [ "${1:-}" = --ios ]; then
     if [ "$1" = --ios ]; then
         node tests/e2e/ios.mjs
     else
-        (cd apps/mobile && flutter test --concurrency=1 --reporter expanded test_live)
+        (cd apps/mobile && flutter test --no-pub --concurrency=1 --reporter expanded test_live)
     fi
     node tests/e2e/manager.mjs verify-offline
 fi
