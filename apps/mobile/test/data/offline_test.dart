@@ -240,6 +240,38 @@ void main() {
     expect((await repo.drafts.offline.entries()).single.command.id, third.summary.id);
   });
 
+  for (final code in ['unavailable', 'invalid_response']) {
+    test('a queued selection still runs after $code on a different line', () async {
+      final first = await local();
+      final second = await local(9);
+      final started = Completer<void>();
+      final reply = Completer<http.Response>();
+      final sent = <String>[];
+      handle = (request) async {
+        final id = request.url.pathSegments.reversed.elementAt(1);
+        sent.add(id);
+        if (id == first.summary.id) {
+          started.complete();
+          return reply.future;
+        }
+        return response({...inspectionJson(id: id, answers: answers), 'line_no': 9});
+      };
+      final failed = expectLater(
+        repo.sync(only: {first.summary.id}),
+        throwsA(isA<ApiFailure>().having((e) => e.code, 'code', code)),
+      );
+      await started.future;
+      final queued = repo.sync(only: {second.summary.id});
+      expect(sent, [first.summary.id]);
+      reply.complete(code == 'invalid_response' ? response({}) : failure(503, code));
+      await Future.wait([failed, queued]);
+      expect(sent, [first.summary.id, second.summary.id]);
+      final remaining = (await repo.drafts.offline.entries()).single;
+      expect(remaining.command.id, first.summary.id);
+      expect(remaining.pending, isTrue);
+    });
+  }
+
   test('the next upload skips drafts edited or discarded while waiting', () async {
     final first = await local();
     final edited = await local(9);

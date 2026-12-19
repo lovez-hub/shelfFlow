@@ -80,6 +80,17 @@ function invalidResponse() {
   return new ApiError(0, 'invalid_response', 'Сервер не подтвердил операцию. Проверьте данные и повторите попытку.')
 }
 
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
+const timestamp = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i
+
+function validateReceipt(receipt: DamageReceipt) {
+  if (!receipt || typeof receipt.acknowledged_by !== 'string' || !uuid.test(receipt.acknowledged_by) ||
+      typeof receipt.acknowledged_at !== 'string') throw invalidResponse()
+  const day = timestamp.exec(receipt.acknowledged_at)?.[1]
+  if (!day || !Number.isFinite(Date.parse(receipt.acknowledged_at)) ||
+      new Date(day).toISOString().slice(0, 10) !== day) throw invalidResponse()
+}
+
 function uncertain(error: unknown) {
   return error instanceof ApiError && [0, 500, 502, 504].includes(error.status)
 }
@@ -125,13 +136,19 @@ export class ManagerApi {
     return (await this.revisions(key, 'releases', undefined, signal, true)).items[0]
   }
 
-  inspections(filters: Filters, cursor?: string, signal?: AbortSignal) {
-    return this.send<Page<InspectionSummary>>('/inspections' + search(filters, cursor), 'GET', undefined, signal)
+  async inspections(filters: Filters, cursor?: string, signal?: AbortSignal) {
+    const page = await this.send<Page<InspectionSummary>>('/inspections' + search(filters, cursor), 'GET', undefined, signal)
+    if (!Array.isArray(page?.items)) throw invalidResponse()
+    for (const row of page.items) {
+      if (row.acknowledgement !== undefined) validateReceipt(row.acknowledgement)
+    }
+    return page
   }
 
   async inspection(id: string, signal?: AbortSignal) {
     const row = supported(await this.send<Inspection>('/inspections/' + encodeURIComponent(id), 'GET', undefined, signal))
     if (row.inspection_id !== id) throw new ApiError(409, 'wrong_row', 'Запись изменилась. Обновите журнал.')
+    if (row.acknowledgement !== undefined) validateReceipt(row.acknowledgement)
     return row
   }
 
@@ -146,10 +163,7 @@ export class ManagerApi {
       const row = await this.inspection(id)
       receipt = row.acknowledgement ?? await write()
     }
-    if (!receipt || typeof receipt.acknowledged_by !== 'string' || !receipt.acknowledged_by.trim() ||
-        typeof receipt.acknowledged_at !== 'string' || !Number.isFinite(Date.parse(receipt.acknowledged_at))) {
-      throw invalidResponse()
-    }
+    validateReceipt(receipt)
     return receipt
   }
 
@@ -207,7 +221,7 @@ export class ManagerApi {
       const id = 'schema' in input
         ? ('draft_id' in result && result.draft_id)
         : ('release_id' in result && result.release_id)
-      if (path !== collection + '/' + id || !matches(result)) throw invalidResponse()
+      if (typeof id !== 'string' || path !== collection + '/' + id || !matches(result)) throw invalidResponse()
       if (this.pending.get(key) === path) this.pending.delete(key)
       return result
     } catch (error) {

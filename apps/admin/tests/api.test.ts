@@ -158,3 +158,45 @@ test('a malformed confirmation cannot hide a damage report', async () => {
   vi.stubGlobal('fetch', async () => Response.json({ acknowledged_by: session.user.id }))
   await expect(api().acknowledge('row')).rejects.toMatchObject({ code: 'invalid_response' })
 })
+
+test.each([
+  ['invalid manager id', 'x', '2026-12-17T00:00:00Z'],
+  ['date without time', session.user.id, '2026-12-17'],
+  ['missing offset', session.user.id, '2026-12-17T00:00:00'],
+  ['nonexistent day', session.user.id, '2026-02-29T14:00:00Z'],
+  ['invalid hour', session.user.id, '2026-01-30T24:00:00Z'],
+])('a damage receipt rejects %s', async (_, acknowledged_by, acknowledged_at) => {
+  vi.stubGlobal('fetch', async () => Response.json({ acknowledged_by, acknowledged_at }))
+  await expect(api().acknowledge('row')).rejects.toMatchObject({ code: 'invalid_response' })
+})
+
+test('the first manager can acknowledge a row in another time zone', async () => {
+  const receipt = {
+    acknowledged_by: '55ab1dd7-b5d9-42e5-bc99-a38062dce669',
+    acknowledged_at: '2024-02-29T23:59:54.231631+03:00',
+  }
+  vi.stubGlobal('fetch', async () => Response.json(receipt))
+  await expect(api().acknowledge('row')).resolves.toEqual(receipt)
+})
+
+test('a malformed receipt cannot mark a journal row or its details as viewed', async () => {
+  const row = {
+    inspection_id: 'row', schema: input.schema,
+    acknowledgement: { acknowledged_by: 'x', acknowledged_at: '2026-12-17' },
+  }
+  vi.stubGlobal('fetch', async (path: string) => Response.json(path.endsWith('/row') ? row : { items: [row] }))
+  await expect(api().inspections({})).rejects.toMatchObject({ code: 'invalid_response' })
+  await expect(api().inspection('row')).rejects.toMatchObject({ code: 'invalid_response' })
+})
+
+test('draft and release ids cannot be coerced from arrays', async () => {
+  vi.stubGlobal('fetch', async (path: string) => {
+    const id = [path.split('/').pop()]
+    return Response.json(path.includes('/drafts/')
+      ? { ...resource(path), draft_id: id }
+      : { ...resource('/forms/produce/drafts/first'), release_id: id, published_by: session.user.id, version: 1 })
+  })
+  await expect(api().save('produce', input)).rejects.toMatchObject({ code: 'invalid_response' })
+  await expect(api().release('produce', { expected_version: 0, draft_id: 'first' }))
+    .rejects.toMatchObject({ code: 'invalid_response' })
+})

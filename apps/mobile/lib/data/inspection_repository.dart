@@ -12,7 +12,7 @@ final class InspectionRepository {
   final ApiClient _api;
   final Session _session;
 
-  Future<void>? _syncing;
+  Future<void> _syncTail = Future.value();
   OfflineStore get _offline => drafts.offline;
 
   void _checkSession() {
@@ -74,12 +74,9 @@ final class InspectionRepository {
 
   Future<void> sync({Set<String>? only}) {
     final ids = only == null ? null : Set<String>.unmodifiable(only);
-    final current = _syncing;
-    final next = current == null ? _sync(ids) : current.then((_) => _sync(ids));
-    _syncing = next;
-    return next.whenComplete(() {
-      if (identical(_syncing, next)) _syncing = null;
-    });
+    final next = _syncTail.then((_) => _sync(ids));
+    _syncTail = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
   }
 
   Future<void> _sync(Set<String>? only) async {
