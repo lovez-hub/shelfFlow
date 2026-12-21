@@ -2,9 +2,9 @@
 
 Менеджер магазина собирает форму приёмки в браузере. Сотрудник открывает её на телефоне, сканирует этикетку и заполняет строку накладной. Форму можно менять без обновления приложения. Уже начатые проверки сохраняют свою версию.
 
-[Демо с главами](docs/demo/index.html) · [Видео, 1 мин 22 с](docs/demo/ShelfFlow-portfolio.mp4) · [OpenAPI 1.3.0](contracts/shelfflow.openapi.yaml)
+[Видеодемо, 1 мин 22 с](https://lovez-hub.github.io/projects/shelfflow.mp4) · [Демо с главами](https://lovez-hub.github.io/projects/shelfflow/) · [OpenAPI 1.3.0](contracts/shelfflow.openapi.yaml)
 
-[![Приёмка поставки SF-205 на телефоне. Строку 10 начинают без сети, строка 11 уже завершена](docs/demo/portfolio.png)](docs/demo/ShelfFlow-portfolio.mp4)
+[![Приёмка поставки SF-205 на телефоне. Строку 10 начинают без сети, строка 11 уже завершена](docs/demo/portfolio.png)](https://lovez-hub.github.io/projects/shelfflow/)
 
 ## Запуск
 
